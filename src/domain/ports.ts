@@ -24,7 +24,7 @@ export interface StateProbe {
   read(reference: string): Promise<ProbeState>;
 }
 
-/** Source of unique event ids. A port, because randomness lives outside the domain. */
+/** Unique payment identity. Decimal digits, so adapters can render numeric provider ids. */
 export interface IdGenerator {
   next(): string;
 }

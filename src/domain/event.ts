@@ -3,6 +3,7 @@ const STATUSES = ['approved', 'declined', 'canceled'] as const;
 export type PaymentStatus = (typeof STATUSES)[number];
 
 export interface PaymentEvent {
+/** Payment identity shared by every event of the same transaction (decimal digits). */
   readonly id: string;
   readonly reference: string;
   readonly status: PaymentStatus;

@@ -69,6 +69,6 @@ describe('success scenario', () => {
     await success.run(context);
     await success.run(context);
 
-    expect(adapter.built.map((entry) => entry.event.id)).toEqual(['evt_1', 'evt_2']);
+    expect(adapter.built.map((entry) => entry.event.id)).toEqual(['700000001', '700000002']);
   });
 });
