@@ -1,4 +1,4 @@
-import type { PaymentEvent } from './event.js';
+import type { PaymentEvent, PaymentStatus } from './event.js';
 
 export interface WebhookRequest {
   readonly headers: Record<string, string>;
@@ -7,5 +7,7 @@ export interface WebhookRequest {
 
 export interface ProviderAdapter {
   readonly name: string;
+  /** Event names this provider emits, mapped to the payment status they carry. */
+  readonly events: Readonly<Record<string, PaymentStatus>>;
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
 }

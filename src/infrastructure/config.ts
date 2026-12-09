@@ -1,0 +1,142 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { z } from 'zod';
+
+export class ConfigError extends Error {}
+
+const fileSchema = z.object({
+  provider: z.string().min(1).default('fedapay'),
+  target: z.url().optional(),
+  secretEnv: z.string().min(1).default('ZATURA_SECRET'),
+  timeoutMs: z.number().int().positive().max(60_000).default(5000),
+  probe: z.url().optional(),
+});
+
+const resolvedSchema = z.object({
+  provider: z.string().min(1),
+  target: z.url(),
+  secretEnv: z.string().min(1),
+  timeoutMs: z.number().int().positive().max(60_000),
+  probe: z.url().optional(),
+});
+
+export interface Settings {
+  readonly provider: string;
+  readonly target: string;
+  readonly secret: string;
+  readonly timeoutMs: number;
+  readonly probe: string | null;
+}
+
+export interface LoadOptions {
+  readonly cwd?: string;
+  readonly configPath?: string;
+  readonly target?: string;
+  readonly timeoutMs?: number;
+  readonly allowRemote?: boolean;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+function parseOrFail<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`)
+      .join('; ');
+    throw new ConfigError(`${label}: ${details}`);
+  }
+  return result.data;
+}
+
+function envInt(env: NodeJS.ProcessEnv, name: string): number | undefined {
+  const raw = env[name];
+  if (raw === undefined) return undefined;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new ConfigError(`${name} must be a positive integer, got "${raw}"`);
+  }
+  return value;
+}
+
+function isLocalHost(hostname: string): boolean {
+  return (
+    hostname === 'localhost' ||
+    hostname === '::1' ||
+    hostname === '[::1]' ||
+    hostname.startsWith('127.')
+  );
+}
+
+/** Refuses anything that is not localhost unless the user opted in. */
+export function assertAllowedTarget(raw: string, allowRemote: boolean): void {
+  const url = new URL(raw);
+
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new ConfigError(`unsupported protocol "${url.protocol}"`);
+  }
+  if (allowRemote) return;
+  if (!isLocalHost(url.hostname)) {
+    throw new ConfigError(
+      `refusing non-local target "${url.host}" (pass --allow-remote to override)`,
+    );
+  }
+}
+
+export function loadSettings(options: LoadOptions = {}): Settings {
+  const cwd = options.cwd ?? process.cwd();
+  const env = options.env ?? process.env;
+  const configPath = resolve(cwd, options.configPath ?? 'zatura.config.json');
+
+  let raw: unknown = {};
+  try {
+    raw = JSON.parse(readFileSync(configPath, 'utf8'));
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code !== 'ENOENT') {
+      throw new ConfigError(
+        `cannot read ${configPath}: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  const file = parseOrFail(fileSchema, raw, configPath);
+
+  const merged = {
+    provider: env.ZATURA_PROVIDER ?? file.provider,
+    target: options.target ?? env.ZATURA_TARGET ?? file.target,
+    secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,
+    timeoutMs:
+      options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
+    probe: env.ZATURA_PROBE ?? file.probe,
+  };
+
+  if (merged.target === undefined) {
+    throw new ConfigError(
+      'no target: set "target" in zatura.config.json, ZATURA_TARGET, or --target',
+    );
+  }
+
+  const settings = parseOrFail(resolvedSchema, merged, 'configuration');
+
+  const secret = env[settings.secretEnv];
+  if (secret === undefined || secret === '') {
+    throw new ConfigError(
+      `environment variable ${settings.secretEnv} is not set (it must hold the webhook secret)`,
+    );
+  }
+
+  const allowRemote = options.allowRemote ?? false;
+  assertAllowedTarget(settings.target, allowRemote);
+  if (settings.probe !== undefined) {
+    assertAllowedTarget(settings.probe, allowRemote);
+  }
+
+  return {
+    provider: settings.provider,
+    target: settings.target,
+    secret,
+    timeoutMs: settings.timeoutMs,
+    probe: settings.probe ?? null,
+  };
+}

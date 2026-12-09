@@ -8,6 +8,12 @@ const EVENT_NAMES: Record<PaymentStatus, string> = {
   canceled: 'transaction.canceled',
 };
 
+const EVENTS: Readonly<Record<string, PaymentStatus>> = {
+  'transaction.approved': 'approved',
+  'transaction.declined': 'declined',
+  'transaction.canceled': 'canceled',
+};
+
 const ACCOUNT_ID = 9001;
 const CUSTOMER_ID = 1001;
 const PAYMENT_METHOD_ID = 200;
@@ -27,6 +33,7 @@ function statusTimestamps(status: PaymentStatus, at: Date) {
 
 export const fedapay: ProviderAdapter = {
   name: 'fedapay',
+  events: EVENTS,
 
   build(event, secret, signedAt): WebhookRequest {
     const transactionId = Number(event.id);
