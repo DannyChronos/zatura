@@ -35,6 +35,7 @@ export const fedapay: ProviderAdapter = {
   name: 'fedapay',
   events: EVENTS,
   signatureHeader: 'X-FEDAPAY-SIGNATURE',
+  statuses: ['approved', 'declined', 'canceled'],
   currencies: ['XOF'],
   signerIncludesTimestamp: true,
 

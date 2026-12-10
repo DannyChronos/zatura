@@ -1,4 +1,4 @@
-import type { PaymentEvent } from '../../src/domain/event.js';
+import type { PaymentEvent, PaymentStatus } from '../../src/domain/event.js';
 import type { ProviderAdapter, WebhookRequest } from '../../src/domain/webhook.js';
 
 export interface BuiltRequest {
@@ -11,6 +11,7 @@ export class FakeAdapter implements ProviderAdapter {
   readonly name = 'fake';
   readonly events = { 'transaction.approved': 'approved' } as const;
   readonly signatureHeader = 'x-fake-signature';
+  statuses: PaymentStatus[] = ['approved', 'declined', 'canceled'];
   readonly currencies = ['XOF'] as const;
   readonly built: BuiltRequest[] = [];
   signerIncludesTimestamp = true;

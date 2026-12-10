@@ -27,6 +27,7 @@ export interface ProviderAdapter {
   readonly name: string;
   readonly events: Readonly<Record<string, PaymentStatus>>;
   readonly signatureHeader: string;
+  readonly statuses: readonly PaymentStatus[];
   readonly currencies: readonly string[];
   readonly signerIncludesTimestamp: boolean;
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
@@ -39,6 +40,9 @@ export interface ProviderAdapter {
   `canceled`. `zatura send <event>` and `zatura list` read this map.
 - `signatureHeader` is the precise HTTP header name. The `bad-signature`
   scenario forges this header, so it must be exact.
+- `statuses` lists the statuses the provider actually notifies. A provider that
+  never notifies declines (Paystack) makes `declined` and `out-of-order`
+  `skipped` instead of failing them.
 - `currencies` lists the ISO codes the adapter can render. The CLI rejects any
   other currency with exit code 2, before sending a malformed payload.
 - `signerIncludesTimestamp` is `true` when the signature covers a timestamp
