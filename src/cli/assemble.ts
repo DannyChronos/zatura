@@ -5,6 +5,13 @@ import { randomIds } from '../infrastructure/ids.js';
 import { fedapay } from '../providers/fedapay/adapter.js';
 import { Registry } from '../providers/registry.js';
 import { success } from '../scenarios/success.js';
+import { amountMismatch } from '../scenarios/amount-mismatch.js';
+import { badSignature } from '../scenarios/bad-signature.js';
+import { declined } from '../scenarios/declined.js';
+import { duplicate } from '../scenarios/duplicate.js';
+import { late } from '../scenarios/late.js';
+import { outOfOrder } from '../scenarios/out-of-order.js';
+import { staleSignature } from '../scenarios/stale-signature.js';
 
 export interface Deps {
   readonly registry: Registry;
@@ -19,6 +26,14 @@ export function assemble(): Deps {
   const registry = new Registry();
   registry.addProvider(fedapay);
   registry.addScenario(success);
+    // Order matters: `success` first gives the clearest first failure.
+  registry.addScenario(declined);
+  registry.addScenario(duplicate);
+  registry.addScenario(badSignature);
+  registry.addScenario(staleSignature);
+  registry.addScenario(late);
+  registry.addScenario(outOfOrder);
+  registry.addScenario(amountMismatch);
 
   return {
     registry,

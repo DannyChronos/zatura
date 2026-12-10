@@ -17,6 +17,8 @@ export interface ScenarioContext {
   readonly clock: Clock;
   readonly ids: IdGenerator;
   readonly probe: StateProbe | null;
+  /** Delay before the `late` scenario delivers, in milliseconds. */
+  readonly lateDelayMs: number;
 }
 
 export interface Scenario {

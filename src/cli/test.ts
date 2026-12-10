@@ -1,0 +1,108 @@
+import { Command } from 'commander';
+
+import { runSuite } from '../application/run-suite.js';
+import type { ScenarioContext } from '../domain/scenario.js';
+import { ConfigError, loadSettings } from '../infrastructure/config.js';
+import { createHttpProbe } from '../infrastructure/http-probe.js';
+import { assertReachable } from '../infrastructure/reachability.js';
+import { formatConsole } from '../reporters/console.js';
+import { formatJson } from '../reporters/json.js';
+import type { Deps } from './assemble.js';
+import { assemble } from './assemble.js';
+
+export interface TestOptions {
+  readonly amount: number;
+  readonly allowRemote: boolean;
+  readonly json: boolean;
+  readonly configPath?: string;
+  readonly target?: string;
+  readonly timeoutMs?: number;
+  readonly lateDelayMs?: number;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+export async function runTest(
+  options: TestOptions,
+  deps: Deps = assemble(),
+): Promise<number> {
+  try {
+    const settings = loadSettings({
+      ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
+      ...(options.target === undefined ? {} : { target: options.target }),
+      ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+      ...(options.lateDelayMs === undefined ? {} : { lateDelayMs: options.lateDelayMs }),
+      ...(options.env === undefined ? {} : { env: options.env }),
+      allowRemote: options.allowRemote,
+    });
+
+    await assertReachable(settings.target, settings.timeoutMs);
+
+    const probe =
+      settings.probe === null ? null : createHttpProbe(settings.probe, settings.timeoutMs);
+
+    if (settings.probe !== null) {
+      await assertReachable(
+        settings.probe.replaceAll('{reference}', 'preflight'),
+        settings.timeoutMs,
+      );
+    }
+
+    const adapter = deps.registry.provider(settings.provider);
+    const scenarios = deps.registry.scenarios();
+
+    const report = await runSuite(scenarios, (scenario): ScenarioContext => ({
+      reference: `zatura_${scenario.id}_${deps.ids.next()}`,
+      amount: options.amount,
+      secret: settings.secret,
+      target: settings.target,
+      timeoutMs: settings.timeoutMs,
+      lateDelayMs: settings.lateDelayMs,
+      adapter,
+      sender: deps.sender,
+      clock: deps.clock,
+      ids: deps.ids,
+      probe,
+    }));
+
+    const input = { provider: settings.provider, target: settings.target, report };
+    deps.log(options.json ? formatJson(input) : formatConsole(input));
+
+    if (report.verdict === 'passed') return 0;
+    if (report.verdict === 'failed') return 1;
+    return 2;
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      deps.logError(error.message);
+      return 2;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    deps.logError(`test failed to start: ${message}`);
+    return 2;
+  }
+}
+
+export function createTestCommand(deps: Deps): Command {
+  return new Command('test')
+    .description('Run every scenario against the configured target')
+    .option('--amount <number>', 'order amount in FCFA', Number, 5000)
+    .option('--config <path>', 'path to zatura.config.json')
+    .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--timeout <ms>', 'per-request timeout in milliseconds', Number)
+    .option('--late-delay <ms>', 'delay used by the late scenario', Number)
+    .option('--allow-remote', 'allow a non-localhost target', false)
+    .option('--json', 'machine-readable report', false)
+    .action(async (flags) => {
+      process.exitCode = await runTest(
+        {
+          amount: flags.amount,
+          allowRemote: flags.allowRemote,
+          json: flags.json,
+          ...(flags.config === undefined ? {} : { configPath: flags.config }),
+          ...(flags.target === undefined ? {} : { target: flags.target }),
+          ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
+          ...(flags.lateDelay === undefined ? {} : { lateDelayMs: flags.lateDelay }),
+        },
+        deps,
+      );
+    });
+}

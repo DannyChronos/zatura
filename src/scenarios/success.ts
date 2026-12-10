@@ -1,6 +1,7 @@
 import { createPaymentEvent } from '../domain/event.js';
 import { failed, passed, unverified } from '../domain/result.js';
 import type { Scenario } from '../domain/scenario.js';
+import { probeState } from './support.js';
 
 export const success: Scenario = {
   id: 'success',
@@ -27,19 +28,13 @@ export const success: Scenario = {
       return failed(`expected a 2xx status, got ${response.status}`);
     }
 
-    if (context.probe === null) {
-      return unverified('webhook accepted (2xx), but no probe is configured');
+    const outcome = await probeState(context);
+
+    if (outcome.kind === 'absent') {
+      return unverified('webhook accepted (2xx), but the probe is not configured');
     }
-
-    const outcome = await context.probe.read(context.reference).then(
-      (state) => ({ kind: 'state' as const, state }),
-      (error: unknown) => ({ kind: 'error' as const, error }),
-    );
-
     if (outcome.kind === 'error') {
-      const message =
-        outcome.error instanceof Error ? outcome.error.message : String(outcome.error);
-      return unverified(`webhook accepted (2xx), but the probe failed: ${message}`);
+      return unverified(`webhook accepted (2xx), but the probe failed: ${outcome.message}`);
     }
 
     if (outcome.state.status !== 'paid') {

@@ -34,6 +34,7 @@ function statusTimestamps(status: PaymentStatus, at: Date) {
 export const fedapay: ProviderAdapter = {
   name: 'fedapay',
   events: EVENTS,
+  signatureHeader: 'X-FEDAPAY-SIGNATURE',
 
   build(event, secret, signedAt): WebhookRequest {
     const transactionId = Number(event.id);

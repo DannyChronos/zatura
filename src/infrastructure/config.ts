@@ -10,6 +10,7 @@ const fileSchema = z.object({
   target: z.url().optional(),
   secretEnv: z.string().min(1).default('ZATURA_SECRET'),
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
+  lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
   probe: z.url().optional(),
 });
 
@@ -18,6 +19,7 @@ const resolvedSchema = z.object({
   target: z.url(),
   secretEnv: z.string().min(1),
   timeoutMs: z.number().int().positive().max(60_000),
+  lateDelayMs: z.number().int().min(0).max(600_000),
   probe: z.url().optional(),
 });
 
@@ -26,6 +28,7 @@ export interface Settings {
   readonly target: string;
   readonly secret: string;
   readonly timeoutMs: number;
+  readonly lateDelayMs: number;
   readonly probe: string | null;
 }
 
@@ -34,6 +37,7 @@ export interface LoadOptions {
   readonly configPath?: string;
   readonly target?: string;
   readonly timeoutMs?: number;
+  readonly lateDelayMs?: number;
   readonly allowRemote?: boolean;
   readonly env?: NodeJS.ProcessEnv;
 }
@@ -49,12 +53,12 @@ function parseOrFail<T>(schema: z.ZodType<T>, value: unknown, label: string): T 
   return result.data;
 }
 
-function envInt(env: NodeJS.ProcessEnv, name: string): number | undefined {
+function envInt(env: NodeJS.ProcessEnv, name: string, min = 1): number | undefined {
   const raw = env[name];
   if (raw === undefined) return undefined;
   const value = Number(raw);
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new ConfigError(`${name} must be a positive integer, got "${raw}"`);
+  if (!Number.isInteger(value) || value < min) {
+    throw new ConfigError(`${name} must be an integer >= ${min}, got "${raw}"`);
   }
   return value;
 }
@@ -108,6 +112,8 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,
     timeoutMs:
       options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
+    lateDelayMs:
+      options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
     probe: env.ZATURA_PROBE ?? file.probe,
   };
 
@@ -137,6 +143,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     target: settings.target,
     secret,
     timeoutMs: settings.timeoutMs,
+    lateDelayMs: settings.lateDelayMs,
     probe: settings.probe ?? null,
   };
 }

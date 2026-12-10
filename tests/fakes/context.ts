@@ -13,6 +13,7 @@ export interface ContextOptions {
   readonly adapter?: FakeAdapter;
   readonly clock?: FakeClock;
   readonly ids?: FakeIds;
+  readonly lateDelayMs?: number;
 }
 
 export function fakeContext(options: ContextOptions = {}): ScenarioContext {
@@ -27,5 +28,6 @@ export function fakeContext(options: ContextOptions = {}): ScenarioContext {
     clock: options.clock ?? new FakeClock(),
     ids: options.ids ?? new FakeIds(),
     probe: options.probe ?? null,
+    lateDelayMs: options.lateDelayMs ?? 30_000,
   };
 }

@@ -9,5 +9,7 @@ export interface ProviderAdapter {
   readonly name: string;
   /** Event names this provider emits, mapped to the payment status they carry. */
   readonly events: Readonly<Record<string, PaymentStatus>>;
+  /** HTTP header carrying the signature, e.g. X-FEDAPAY-SIGNATURE. */
+  readonly signatureHeader: string;
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
 }
