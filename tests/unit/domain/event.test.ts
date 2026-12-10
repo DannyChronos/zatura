@@ -41,4 +41,12 @@ describe('createPaymentEvent', () => {
     const forged = { ...valid, status: 'refunded' } as unknown as typeof valid;
     expect(() => createPaymentEvent(forged)).toThrow(TypeError);
   });
+  
+  it('accepts any ISO currency code', () => {
+    expect(createPaymentEvent({ ...valid, currency: 'NGN' }).currency).toBe('NGN');
+  });
+
+  it('rejects a malformed currency', () => {
+    expect(() => createPaymentEvent({ ...valid, currency: 'xof' })).toThrow(TypeError);
+  });
 });

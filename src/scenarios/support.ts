@@ -20,7 +20,7 @@ export function makeEvent(
     reference: context.reference,
     status,
     amount: overrides.amount ?? context.amount,
-    currency: 'XOF',
+    currency: context.currency,
     occurredAt: overrides.occurredAt ?? context.clock.now(),
   });
 }

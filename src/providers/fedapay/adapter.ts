@@ -35,8 +35,13 @@ export const fedapay: ProviderAdapter = {
   name: 'fedapay',
   events: EVENTS,
   signatureHeader: 'X-FEDAPAY-SIGNATURE',
+  currencies: ['XOF'],
 
   build(event, secret, signedAt): WebhookRequest {
+
+    if (event.currency !== 'XOF') {
+      throw new TypeError(`fedapay adapter supports XOF only, got "${event.currency}"`);
+    }
     const transactionId = Number(event.id);
     if (!Number.isSafeInteger(transactionId)) {
       throw new TypeError(
@@ -112,7 +117,7 @@ export const fedapay: ProviderAdapter = {
           klass: 'v1/currency',
           id: 1,
           name: 'FCFA',
-          iso: 'XOF',
+          iso: event.currency,
           code: 952,
           prefix: null,
           suffix: 'CFA',

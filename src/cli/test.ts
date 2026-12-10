@@ -16,6 +16,7 @@ export interface TestOptions {
   readonly json: boolean;
   readonly configPath?: string;
   readonly target?: string;
+  readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
   readonly env?: NodeJS.ProcessEnv;
@@ -29,6 +30,7 @@ export async function runTest(
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
       ...(options.target === undefined ? {} : { target: options.target }),
+      ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.lateDelayMs === undefined ? {} : { lateDelayMs: options.lateDelayMs }),
       ...(options.env === undefined ? {} : { env: options.env }),
@@ -48,6 +50,13 @@ export async function runTest(
     }
 
     const adapter = deps.registry.provider(settings.provider);
+
+    if (!adapter.currencies.includes(settings.currency)) {
+      throw new ConfigError(
+        `provider ${adapter.name} does not support ${settings.currency}; supported: ${adapter.currencies.join(', ')}`,
+      );
+    }
+
     const scenarios = deps.registry.scenarios();
 
     const report = await runSuite(scenarios, (scenario): ScenarioContext => ({
@@ -55,6 +64,7 @@ export async function runTest(
       amount: options.amount,
       secret: settings.secret,
       target: settings.target,
+      currency: settings.currency,
       timeoutMs: settings.timeoutMs,
       lateDelayMs: settings.lateDelayMs,
       adapter,
@@ -87,6 +97,7 @@ export function createTestCommand(deps: Deps): Command {
     .option('--amount <number>', 'order amount in FCFA', Number, 5000)
     .option('--config <path>', 'path to zatura.config.json')
     .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'per-request timeout in milliseconds', Number)
     .option('--late-delay <ms>', 'delay used by the late scenario', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
@@ -99,6 +110,7 @@ export function createTestCommand(deps: Deps): Command {
           json: flags.json,
           ...(flags.config === undefined ? {} : { configPath: flags.config }),
           ...(flags.target === undefined ? {} : { target: flags.target }),
+          ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
           ...(flags.lateDelay === undefined ? {} : { lateDelayMs: flags.lateDelay }),
         },

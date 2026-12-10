@@ -55,4 +55,17 @@ describe('fedapay adapter', () => {
 
     expect(() => fedapay.build(broken, 'wh', signedAt)).toThrow(TypeError);
   });
+
+  it('refuses a currency FedaPay does not handle here', () => {
+    const event = createPaymentEvent({
+      id: '700000001',
+      reference: 'order_42',
+      status: 'approved',
+      amount: 5000,
+      currency: 'NGN',
+      occurredAt: signedAt,
+    });
+
+    expect(() => fedapay.build(event, 'wh', signedAt)).toThrow(TypeError);
+  });
 });

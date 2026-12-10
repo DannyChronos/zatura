@@ -71,4 +71,11 @@ describe('zatura send', () => {
 
     expect(await runSend(options(port))).toBe(2);
   });
+
+  it('exits 2 on a currency the provider does not support', async () => {
+    const { port, received } = await serve(200);
+
+    expect(await runSend({ ...options(port), currency: 'NGN' })).toBe(2);
+    expect(received).toHaveLength(0);
+  });
 });

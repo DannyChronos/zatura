@@ -7,6 +7,8 @@ export interface ScenarioContext {
   readonly reference: string;
   /** Order amount, in FCFA. */
   readonly amount: number;
+    /** ISO 4217 code used to build events. */
+  readonly currency: string;
   /** Secret used to sign the fake notification. */
   readonly secret: string;
   /** Full URL of the webhook endpoint under test. */

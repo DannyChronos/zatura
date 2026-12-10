@@ -11,6 +11,7 @@ export class FakeAdapter implements ProviderAdapter {
   readonly name = 'fake';
   readonly events = { 'transaction.approved': 'approved' } as const;
   readonly signatureHeader = 'x-fake-signature';
+  readonly currencies = ['XOF'] as const;
   readonly built: BuiltRequest[] = [];
 
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest {

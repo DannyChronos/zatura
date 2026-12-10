@@ -65,6 +65,17 @@ needs to exercise directly.
   stays the provider's own identifier. Choose the equivalent field and document
   it in the fixture.
 
+## Currency and subunits
+
+`PaymentEvent.amount` is always in **major units** (5000 = 5000 XOF). Converting
+to the provider's subunit is the adapter's job, because the rule is not uniform:
+
+- FedaPay sends whole FCFA.
+- Paystack requires `amount × 100` **even for XOF**, which has no subunit.
+
+Document the rule in the adapter and assert it in the contract test, otherwise
+every amount check in the user's server will be off by a factor of 100.
+
 ## Register it
 
 In `src/cli/assemble.ts`:

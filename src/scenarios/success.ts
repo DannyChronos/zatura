@@ -13,7 +13,7 @@ export const success: Scenario = {
       reference: context.reference,
       status: 'approved',
       amount: context.amount,
-      currency: 'XOF',
+      currency: context.currency,
       occurredAt: context.clock.now(),
     });
 

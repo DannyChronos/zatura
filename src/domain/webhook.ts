@@ -11,5 +11,7 @@ export interface ProviderAdapter {
   readonly events: Readonly<Record<string, PaymentStatus>>;
   /** HTTP header carrying the signature, e.g. X-FEDAPAY-SIGNATURE. */
   readonly signatureHeader: string;
+  /** ISO 4217 codes this adapter can render. */
+  readonly currencies: readonly string[];
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
 }

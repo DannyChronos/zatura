@@ -82,4 +82,12 @@ describe('assertAllowedTarget', () => {
   it('refuses a non-http protocol', () => {
     expect(() => assertAllowedTarget('ftp://localhost/h', true)).toThrow(/protocol/);
   });
+  
+  it('defaults the currency to XOF and lets the environment override it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(join(dir, 'zatura.config.json'), JSON.stringify({ target: 'http://localhost:3000/h' }));
+
+    expect(loadSettings({ cwd: dir, env: SECRET }).currency).toBe('XOF');
+    expect(loadSettings({ cwd: dir, env: { ...SECRET, ZATURA_CURRENCY: 'NGN' } }).currency).toBe('NGN');
+  });
 });

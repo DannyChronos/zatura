@@ -1,4 +1,5 @@
 const STATUSES = ['approved', 'declined', 'canceled'] as const;
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
 
 export type PaymentStatus = (typeof STATUSES)[number];
 
@@ -8,7 +9,8 @@ export interface PaymentEvent {
   readonly reference: string;
   readonly status: PaymentStatus;
   readonly amount: number;
-  readonly currency: 'XOF';
+  /** ISO 4217 code, e.g. XOF. Amounts are in major units, never subunits. */
+  readonly currency: string;
   readonly occurredAt: Date;
 }
 
@@ -27,8 +29,8 @@ export function createPaymentEvent(input: PaymentEvent): PaymentEvent {
   if (!STATUSES.includes(input.status)) {
     throw new TypeError(`statut inconnu : ${String(input.status)}`);
   }
-  if (input.currency !== 'XOF') {
-    throw new TypeError(`devise non supportée : ${String(input.currency)}`);
+  if (!CURRENCY_PATTERN.test(input.currency)) {
+    throw new TypeError(`currency must be a 3-letter ISO code, got "${input.currency}"`);
   }
   if (!Number.isInteger(input.amount) || input.amount <= 0) {
     throw new RangeError('amount doit être un entier strictement positif (FCFA)');

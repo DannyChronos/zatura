@@ -119,6 +119,7 @@ Resolution order: **CLI option, then environment variable, then the file**.
 | --- | --- | --- |
 | `provider` | `ZATURA_PROVIDER` | `fedapay` |
 | `target` | `ZATURA_TARGET` | — (required) |
+| `currency` | `ZATURA_CURRENCY` | `XOF` |
 | `secretEnv` | `ZATURA_SECRET_ENV` | `ZATURA_SECRET` |
 | `timeoutMs` | `ZATURA_TIMEOUT_MS` | `5000` |
 | `probe` | `ZATURA_PROBE` | none |

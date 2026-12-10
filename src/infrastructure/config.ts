@@ -8,6 +8,7 @@ export class ConfigError extends Error {}
 const fileSchema = z.object({
   provider: z.string().min(1).default('fedapay'),
   target: z.url().optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).default('XOF'),
   secretEnv: z.string().min(1).default('ZATURA_SECRET'),
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
   lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
@@ -17,6 +18,7 @@ const fileSchema = z.object({
 const resolvedSchema = z.object({
   provider: z.string().min(1),
   target: z.url(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
   secretEnv: z.string().min(1),
   timeoutMs: z.number().int().positive().max(60_000),
   lateDelayMs: z.number().int().min(0).max(600_000),
@@ -26,6 +28,7 @@ const resolvedSchema = z.object({
 export interface Settings {
   readonly provider: string;
   readonly target: string;
+  readonly currency: string;
   readonly secret: string;
   readonly timeoutMs: number;
   readonly lateDelayMs: number;
@@ -36,6 +39,7 @@ export interface LoadOptions {
   readonly cwd?: string;
   readonly configPath?: string;
   readonly target?: string;
+  readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
   readonly allowRemote?: boolean;
@@ -109,6 +113,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   const merged = {
     provider: env.ZATURA_PROVIDER ?? file.provider,
     target: options.target ?? env.ZATURA_TARGET ?? file.target,
+    currency: options.currency ?? env.ZATURA_CURRENCY ?? file.currency,
     secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,
     timeoutMs:
       options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
@@ -141,6 +146,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   return {
     provider: settings.provider,
     target: settings.target,
+    currency: settings.currency,
     secret,
     timeoutMs: settings.timeoutMs,
     lateDelayMs: settings.lateDelayMs,
