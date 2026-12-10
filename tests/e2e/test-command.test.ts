@@ -1,74 +1,122 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { runTest } from '../../src/cli/test.js';
+import { startFixedServer } from '../../examples/express-server/fixed.js';
+import { startVulnerableServer } from '../../examples/express-server/vulnerable.js';
 import { assemble } from '../../src/cli/assemble.js';
-import { startTarget, type Target } from './fake-target.js';
+import { runTest } from '../../src/cli/test.js';
 
 const SECRET = 'wh_sandbox_e2e';
-const targets: Target[] = [];
+const AMOUNT = 5000;
 
-afterEach(() => {
-  for (const target of targets.splice(0)) target.close();
-});
-
-async function start(correct: boolean): Promise<Target> {
-  const target = await startTarget({ correct, secret: SECRET, amount: 5000 });
-  targets.push(target);
-  return target;
+interface Report {
+  readonly verdict: string;
+  readonly scenarios: readonly { readonly id: string; readonly verdict: string }[];
 }
 
-function options(target: Target, withProbe = true) {
+interface Target {
+  readonly url: string;
+  readonly probeUrl: string;
+  readonly close: () => Promise<void>;
+}
+
+const closers: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of closers.splice(0)) await close();
+});
+
+async function fixed(): Promise<Target> {
+  const running = await startFixedServer({
+    secret: SECRET,
+    expectedAmount: AMOUNT,
+    confirm: async () => true,
+  });
+  closers.push(running.close);
+  return running;
+}
+
+async function vulnerable(): Promise<Target> {
+  const running = await startVulnerableServer();
+  closers.push(running.close);
+  return running;
+}
+
+function options(target: Target, probeUrl: string | null) {
   return {
-    amount: 5000,
+    amount: AMOUNT,
     lateDelayMs: 0,
     allowRemote: false,
     json: true,
     target: target.url,
     env: {
       ZATURA_SECRET: SECRET,
-      ...(withProbe ? { ZATURA_PROBE: target.probeUrl } : {}),
+      ...(probeUrl === null ? {} : { ZATURA_PROBE: probeUrl }),
     } as NodeJS.ProcessEnv,
   };
 }
 
-describe('zatura test', () => {
-  it('exits 0 against a correct server', async () => {
-    const target = await start(true);
+async function run(target: Target, withProbe = true) {
+  const lines: string[] = [];
+  const deps = {
+    ...assemble(),
+    log: (line: string) => lines.push(line),
+    logError: () => {},
+  };
 
-    expect(await runTest(options(target))).toBe(0);
+  const code = await runTest(options(target, withProbe ? target.probeUrl : null), deps);
+
+  return { code, report: JSON.parse(lines.join('\n')) as Report };
+}
+
+describe('zatura test against the example servers', () => {
+  it('passes every scenario on the fixed server', async () => {
+    const { code, report } = await run(await fixed());
+
+    expect(code).toBe(0);
+    expect(report.verdict).toBe('passed');
+    expect(report.scenarios).toHaveLength(8);
+    expect(report.scenarios.every((scenario) => scenario.verdict === 'passed')).toBe(true);
   });
 
-  it('exits 1 against a vulnerable server', async () => {
-    const target = await start(false);
+  it('fails at least four scenarios on the vulnerable server', async () => {
+    const { code, report } = await run(await vulnerable());
 
-    expect(await runTest(options(target))).toBe(1);
+    const failed = report.scenarios
+      .filter((scenario) => scenario.verdict === 'failed')
+      .map((scenario) => scenario.id);
+
+    expect(code).toBe(1);
+    expect(report.verdict).toBe('failed');
+    expect(failed.length).toBeGreaterThanOrEqual(4);
+    expect(failed).toEqual(
+      expect.arrayContaining([
+        'duplicate',
+        'bad-signature',
+        'stale-signature',
+        'amount-mismatch',
+      ]),
+    );
   });
 
   it('exits 2 when the target is unreachable', async () => {
-    const target = await start(true);
-    target.close();
+    const target = await fixed();
+    await target.close();
+    closers.pop();
 
-    expect(await runTest(options(target))).toBe(2);
-  });
-
-  it('exits 2 and reports unverified without a probe', async () => {
-    const target = await start(true);
-
-    expect(await runTest(options(target, false))).toBe(2);
-  });
-
-  it('prints a valid JSON report', async () => {
-    const target = await start(true);
     const lines: string[] = [];
-    const deps = { ...assemble(), log: (line: string) => lines.push(line), logError: () => {} };
-
-    expect(await runTest(options(target), deps)).toBe(0);
-
-    const report = JSON.parse(lines.join('\n')) as {
-      verdict: string;
-      scenarios: { id: string }[];
+    const deps = {
+      ...assemble(),
+      log: (line: string) => lines.push(line),
+      logError: () => {},
     };
-    expect(report.verdict).toBe('passed');
-    expect(report.scenarios.map((s) => s.id)).toContain('duplicate');
+
+    expect(await runTest(options(target, target.probeUrl), deps)).toBe(2);
+  });
+
+  it('exits 2 and stays unverified without a probe', async () => {
+    const { code, report } = await run(await fixed(), false);
+
+    expect(code).toBe(2);
+    expect(report.verdict).toBe('unverified');
   });
 });
