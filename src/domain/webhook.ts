@@ -13,5 +13,7 @@ export interface ProviderAdapter {
   readonly signatureHeader: string;
   /** ISO 4217 codes this adapter can render. */
   readonly currencies: readonly string[];
+  /** True when the signature covers a timestamp, so a replay window can be tested. */
+  readonly signerIncludesTimestamp: boolean;
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
 }

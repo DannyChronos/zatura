@@ -1,4 +1,4 @@
-export type Verdict = 'passed' | 'failed' | 'unverified';
+export type Verdict = 'passed' | 'failed' | 'unverified' | 'skipped';
 
 export interface ScenarioResult {
   readonly verdict: Verdict;
@@ -15,4 +15,8 @@ export function failed(reason: string): ScenarioResult {
 
 export function unverified(reason: string): ScenarioResult {
   return { verdict: 'unverified', reason };
+}
+
+export function skipped(reason: string): ScenarioResult {
+  return { verdict: 'skipped', reason };
 }

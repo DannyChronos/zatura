@@ -13,6 +13,7 @@ export class FakeAdapter implements ProviderAdapter {
   readonly signatureHeader = 'x-fake-signature';
   readonly currencies = ['XOF'] as const;
   readonly built: BuiltRequest[] = [];
+  signerIncludesTimestamp = true;
 
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest {
     this.built.push({ event, secret, signedAt });

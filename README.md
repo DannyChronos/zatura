@@ -137,6 +137,10 @@ unlock remote targets.
 | 1 | at least one scenario failed |
 | 2 | configuration error, unreachable server, or nothing could be verified |
 
+`skipped` scenarios never fail a suite: they report what the provider cannot
+do. A run where *every* scenario was skipped exits with 2, because nothing was
+proven.
+
 ## Example servers
 
 `examples/express-server/` contains two tiny Express apps used by the test

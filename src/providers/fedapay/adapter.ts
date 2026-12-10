@@ -36,6 +36,7 @@ export const fedapay: ProviderAdapter = {
   events: EVENTS,
   signatureHeader: 'X-FEDAPAY-SIGNATURE',
   currencies: ['XOF'],
+  signerIncludesTimestamp: true,
 
   build(event, secret, signedAt): WebhookRequest {
 

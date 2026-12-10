@@ -9,12 +9,16 @@ export interface SuiteReport {
   readonly durationMs: number;
 }
 
-/** `failed` beats `unverified`, which beats `passed`. An empty suite proves nothing. */
+/**
+ * `failed` beats `unverified`, which beats `passed`. Skipped scenarios never
+ * fail a suite: only a run where nothing was executed is `skipped`.
+ */
 export function aggregateVerdict(verdicts: readonly Verdict[]): Verdict {
   if (verdicts.includes('failed')) return 'failed';
   if (verdicts.includes('unverified')) return 'unverified';
+  if (verdicts.includes('passed')) return 'passed';
   if (verdicts.length === 0) return 'unverified';
-  return 'passed';
+  return 'skipped';
 }
 
 export async function runSuite(

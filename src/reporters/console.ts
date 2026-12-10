@@ -5,6 +5,7 @@ const MARKS: Record<Verdict, string> = {
   passed: 'PASS',
   failed: 'FAIL',
   unverified: 'UNVR',
+  skipped: 'SKIP',
 };
 
 export interface ReportInput {

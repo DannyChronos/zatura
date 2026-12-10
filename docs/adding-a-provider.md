@@ -27,6 +27,8 @@ export interface ProviderAdapter {
   readonly name: string;
   readonly events: Readonly<Record<string, PaymentStatus>>;
   readonly signatureHeader: string;
+  readonly currencies: readonly string[];
+  readonly signerIncludesTimestamp: boolean;
   build(event: PaymentEvent, secret: string, signedAt: Date): WebhookRequest;
 }
 ```
@@ -37,6 +39,12 @@ export interface ProviderAdapter {
   `canceled`. `zatura send <event>` and `zatura list` read this map.
 - `signatureHeader` is the precise HTTP header name. The `bad-signature`
   scenario forges this header, so it must be exact.
+- `currencies` lists the ISO codes the adapter can render. The CLI rejects any
+  other currency with exit code 2, before sending a malformed payload.
+- `signerIncludesTimestamp` is `true` when the signature covers a timestamp
+  (FedaPay) and `false` when it is a plain HMAC of the body (Paystack's
+  `X-Paystack-Signature`). When `false`, zatura reports `stale-signature` as
+  `skipped`: an old signature is still valid, so the scenario proves nothing.
 - `build` serialises the body **once** and signs that exact string. Never
   `JSON.stringify` again after signing.
 

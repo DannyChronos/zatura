@@ -1,4 +1,4 @@
-import { failed, passed, unverified } from '../domain/result.js';
+import { failed, passed, skipped, unverified } from '../domain/result.js';
 import type { Scenario } from '../domain/scenario.js';
 import { build, deliver, is4xx, makeEvent, probeState } from './support.js';
 
@@ -9,6 +9,12 @@ export const staleSignature: Scenario = {
   description: 'A validly signed event dated one hour ago is rejected.',
 
   async run(context) {
+    // The provider signs the body without a timestamp: a one-hour-old event is
+    // still valid, so this scenario cannot be tested at all.
+    if (!context.adapter.signerIncludesTimestamp) {
+      return skipped(`${context.adapter.name} signs the body without a timestamp`);
+    }
+
     const signedAt = new Date(context.clock.now().getTime() - ONE_HOUR_MS);
     // Body is authentic: only the timestamp is old.
     const request = build(context, makeEvent(context, 'approved'), signedAt);
