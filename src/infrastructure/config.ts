@@ -38,6 +38,7 @@ export interface Settings {
 export interface LoadOptions {
   readonly cwd?: string;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
   readonly currency?: string;
   readonly timeoutMs?: number;
@@ -111,7 +112,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   const file = parseOrFail(fileSchema, raw, configPath);
 
   const merged = {
-    provider: env.ZATURA_PROVIDER ?? file.provider,
+    provider: options.provider ?? env.ZATURA_PROVIDER ?? file.provider,
     target: options.target ?? env.ZATURA_TARGET ?? file.target,
     currency: options.currency ?? env.ZATURA_CURRENCY ?? file.currency,
     secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,

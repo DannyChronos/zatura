@@ -12,6 +12,7 @@ import { duplicate } from '../scenarios/duplicate.js';
 import { late } from '../scenarios/late.js';
 import { outOfOrder } from '../scenarios/out-of-order.js';
 import { staleSignature } from '../scenarios/stale-signature.js';
+import { paystack } from '../providers/paystack/adapter.js';
 
 export interface Deps {
   readonly registry: Registry;
@@ -25,6 +26,7 @@ export interface Deps {
 export function assemble(): Deps {
   const registry = new Registry();
   registry.addProvider(fedapay);
+  registry.addProvider(paystack);
   registry.addScenario(success);
     // Order matters: `success` first gives the clearest first failure.
   registry.addScenario(declined);

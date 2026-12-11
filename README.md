@@ -32,7 +32,7 @@ PASSED in 557 ms (8 scenarios)
 npm install --save-dev zatura
 ```
 
-Node.js 20 or 22, ESM only. FedaPay is the only provider in 0.1.0.
+Node.js 20 or 22, ESM only. Providers: **FedaPay** and **Paystack**.
 
 ## Quick start
 
@@ -54,6 +54,9 @@ printed:
 ```bash
 export ZATURA_SECRET=wh_sandbox_your_endpoint_secret
 ```
+
+Paystack has no endpoint secret in the sandbox: use its secret key instead
+(`sk_test_…`), because that is what signs the legacy header.
 
 **3. Run the suite:**
 
@@ -103,8 +106,8 @@ zatura test --json                  # machine-readable report
 ```
 
 `send` options: `--amount <number>` (default 5000), `--reference <value>`
-(default `order_zatura`), `--config <path>`, `--target <url>`, `--timeout <ms>`,
-`--allow-remote`, `--json`.
+(default `order_zatura`), `--provider <name>`, `--config <path>`,
+`--target <url>`, `--timeout <ms>`, `--allow-remote`, `--json`.
 
 `test` options: the same, plus `--late-delay <ms>`.
 
@@ -160,11 +163,24 @@ npx zatura test --target http://127.0.0.1:3000/webhooks/fedapay --late-delay 500
 
 ## Limitations
 
-- Only FedaPay in 0.1.0. Paystack is next, to prove the adapter contract holds.
 - A simulator reproduces a provider's *documentation*, not its real behaviour.
   Keep running the provider's own sandbox for the final check.
 - Request bodies are captured from real sandbox notifications. The fixtures are
   anonymised, but the field names and types are the real ones.
+
+### Paystack
+
+Three limits, all measured against the sandbox rather than assumed:
+
+- zatura emits the legacy `X-Paystack-Signature` (HMAC-SHA512 of the raw body).
+  The newer `Paystack-Signature` needs a `whsec_` signing secret that the
+  sandbox dashboard does not expose, so it cannot be reproduced yet. A server
+  that verifies only the new header will see a 401 under zatura.
+- Paystack does not send a webhook when a card is declined. Neither the hosted
+  checkout nor the Charge API produced one, so `declined` is reported as
+  `skipped` instead of failing your server.
+- `out-of-order` depends on a decline, so it is skipped too. `stale-signature`
+  is skipped because the legacy signature carries no timestamp.
 
 ## Development
 

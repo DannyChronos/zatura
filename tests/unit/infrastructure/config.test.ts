@@ -42,6 +42,22 @@ describe('loadSettings', () => {
     expect(settings.timeoutMs).toBe(3000);
   });
 
+  it('prefers the CLI provider over the environment and the file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({ provider: 'fedapay', target: 'http://localhost:3000/h' }),
+    );
+
+    expect(loadSettings({ cwd: dir, env: SECRET }).provider).toBe('fedapay');
+    expect(
+      loadSettings({ cwd: dir, env: { ...SECRET, ZATURA_PROVIDER: 'paystack' } }).provider,
+    ).toBe('paystack');
+    expect(loadSettings({ cwd: dir, provider: 'paystack', env: SECRET }).provider).toBe(
+      'paystack',
+    );
+  });
+
   it('fails when the target is missing', () => {
     const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
 

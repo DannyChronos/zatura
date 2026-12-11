@@ -10,6 +10,7 @@ export interface SendOptions {
   readonly amount: number;
   readonly reference: string;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
   readonly currency?: string;
   readonly timeoutMs?: number;
@@ -25,6 +26,7 @@ export async function runSend(
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
+      ...(options.provider === undefined ? {} : { provider: options.provider }),
       ...(options.target === undefined ? {} : { target: options.target }),
       ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
@@ -99,6 +101,7 @@ export function createSendCommand(deps: Deps): Command {
     .option('--reference <value>', 'order reference', 'order_zatura')
     .option('--config <path>', 'path to zatura.config.json')
     .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--provider <name>', 'provider to use, overrides the config file')
     .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'request timeout in milliseconds', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
@@ -112,6 +115,7 @@ export function createSendCommand(deps: Deps): Command {
           allowRemote: flags.allowRemote,
           json: flags.json,
           ...(flags.config === undefined ? {} : { configPath: flags.config }),
+          ...(flags.provider === undefined ? {} : { provider: flags.provider }),
           ...(flags.target === undefined ? {} : { target: flags.target }),
           ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),

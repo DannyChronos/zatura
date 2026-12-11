@@ -15,6 +15,7 @@ export interface TestOptions {
   readonly allowRemote: boolean;
   readonly json: boolean;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
   readonly currency?: string;
   readonly timeoutMs?: number;
@@ -29,6 +30,7 @@ export async function runTest(
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
+      ...(options.provider === undefined ? {} : { provider: options.provider }),
       ...(options.target === undefined ? {} : { target: options.target }),
       ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
@@ -97,6 +99,7 @@ export function createTestCommand(deps: Deps): Command {
     .option('--amount <number>', 'order amount in FCFA', Number, 5000)
     .option('--config <path>', 'path to zatura.config.json')
     .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--provider <name>', 'provider to use, overrides the config file')
     .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'per-request timeout in milliseconds', Number)
     .option('--late-delay <ms>', 'delay used by the late scenario', Number)
@@ -109,6 +112,7 @@ export function createTestCommand(deps: Deps): Command {
           allowRemote: flags.allowRemote,
           json: flags.json,
           ...(flags.config === undefined ? {} : { configPath: flags.config }),
+          ...(flags.provider === undefined ? {} : { provider: flags.provider }),
           ...(flags.target === undefined ? {} : { target: flags.target }),
           ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
