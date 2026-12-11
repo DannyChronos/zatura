@@ -105,6 +105,13 @@ export function createFixedApp(options: Options): Express {
       const raw = req.body as Buffer;
       const header = req.headers['x-fedapay-signature'];
 
+      // express.raw leaves req.body undefined when the content type does not
+      // match: answer 415 instead of throwing inside the HMAC call.
+      if (!Buffer.isBuffer(raw)) {
+        res.status(415).json({ error: 'expected application/json' });
+        return;
+      }
+
       if (
         !signatureIsValid(raw, Array.isArray(header) ? header[0] : header, options.secret)
       ) {

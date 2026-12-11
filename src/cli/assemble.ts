@@ -17,6 +17,9 @@ import { concurrentDuplicate } from '../scenarios/concurrent-duplicate.js';
 import { concurrentApproveDecline } from '../scenarios/concurrent-approve-decline.js';
 import { concurrentMultiOrders } from '../scenarios/concurrent-multi-orders.js';
 import { retryAfterError } from '../scenarios/retry-after-5xx.js';
+import { malformedBody } from '../scenarios/malformed-body.js';
+import { badContentType } from '../scenarios/bad-content-type.js';
+import { oversizedBody } from '../scenarios/oversized-body.js';
 
 export interface Deps {
   readonly registry: Registry;
@@ -39,6 +42,9 @@ export function assemble(): Deps {
   registry.addScenario(concurrentApproveDecline);
   registry.addScenario(concurrentMultiOrders);
   registry.addScenario(retryAfterError);
+  registry.addScenario(malformedBody);
+  registry.addScenario(badContentType);
+  registry.addScenario(oversizedBody);
   registry.addScenario(badSignature);
   registry.addScenario(staleSignature);
   registry.addScenario(late);

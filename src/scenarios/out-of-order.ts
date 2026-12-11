@@ -33,8 +33,16 @@ export const outOfOrder: Scenario = {
         }),
       ),
     );
-    if (olderDecline.status >= 500) {
-      return failed(`the server crashed on an older event (${olderDecline.status})`);
+    // An older event may be ignored (2xx) or refused (4xx), but it must never
+    // crash the server (5xx) nor redirect it (3xx): both hide a real problem.
+    const acceptable =
+      (olderDecline.status >= 200 && olderDecline.status <= 299) ||
+      (olderDecline.status >= 400 && olderDecline.status <= 499);
+
+    if (!acceptable) {
+      return failed(
+        `expected 2xx or 4xx for the older decline, got ${olderDecline.status}`,
+      );
     }
 
     const outcome = await probeState(context);

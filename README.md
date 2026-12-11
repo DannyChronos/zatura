@@ -102,6 +102,9 @@ Ready-to-copy probes: [`docs/probe-express.md`](docs/probe-express.md) and
 | `late` | an approval after the cancellation delay | order paid or flagged, never lost |
 | `out-of-order` | an older decline arriving after the approval | order stays paid |
 | `amount-mismatch` | lower amount, correctly signed | 0 credit |
+| `malformed-body` | truncated JSON | rejected, no crash |
+| `bad-content-type` | JSON body sent as `text/plain` | refused, or credited once |
+| `oversized-body` | 200 KB payload | refused or accepted, never a crash |
 
 ## Commands
 
@@ -118,6 +121,9 @@ zatura test --json                  # machine-readable report
 
 `test` options: the same, plus `--late-delay <ms>` and `--concurrency <n>`
 (number of parallel deliveries, default 10).
+
+`late` really waits `lateDelayMs` (5 seconds by default): it is the only slow
+scenario. Use `--late-delay 0` in a demo or a smoke test.
 
 `send` exits `0` on a 2xx answer, `1` on any other status, `2` on a
 configuration error or an unreachable server.
@@ -178,6 +184,9 @@ npx zatura test --target http://127.0.0.1:3000/webhooks/fedapay --late-delay 500
   Keep running the provider's own sandbox for the final check.
 - Request bodies are captured from real sandbox notifications. The fixtures are
   anonymised, but the field names and types are the real ones.
+- State that survives a restart is out of scope: zatura never restarts your
+  server. If you persist credited transactions in a database, that database is
+  not exercised across a deploy, a crash or a rollback.
 
 ### Paystack
 
