@@ -211,7 +211,8 @@ npm run demo      # vulnerable then fixed example, both reports
 ```
 
 See `CONTRIBUTING.md` for the architecture rules and `docs/adding-a-provider.md`
-to add a provider.
+to add a provider. `tests/contract/conformance.test.ts` checks every adapter
+against the same contract.
 
 ## License
 

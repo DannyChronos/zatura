@@ -114,14 +114,49 @@ they read `events` and `signatureHeader` from whatever provider is configured.
 Beware the SDK's clock: FedaPay rejects signatures older than 300 seconds, so
 sign with `new Date()` in that test, never with a frozen date.
 
+## Conformance
+
+`tests/contract/conformance.test.ts` runs a generic suite against every adapter
+registered there. Adding your adapter to that list is what proves the contract
+holds; the suite is provider-agnostic:
+
+- it declares a name, at least one event and one currency;
+- every event maps to a status the adapter claims to notify;
+- it emits the signature header it advertises;
+- the same input produces the same body and headers;
+- changing the body changes the signature;
+- it refuses a currency it did not declare;
+- its body parses as JSON.
+
+## Adding a status
+
+`PaymentStatus` is `approved | declined | canceled`. A provider may notify a
+status the others do not, such as a refund. Adding one is a domain change, not
+an adapter-local one:
+
+1. add it to `STATUSES` in `src/domain/event.ts`, so the validation accepts it;
+2. map the provider event name in each adapter that supports it, and leave it out
+   of `events` in the others;
+3. scenarios that need it must check `adapter.statuses` and return `skipped`
+   when it is absent, exactly like `declined` does for Paystack;
+4. define the probe semantics **before** writing the scenario. A refund means
+   `status: "refunded"` and, most likely, a `creditCount` that decreases or a
+   separate ledger entry. If the probe cannot express it, the scenario cannot
+   assert anything.
+
+Do not invent the payload either: capture a real refund notification from the
+sandbox first, then write the fixture. A refund event is usually a different
+resource from a charge, not the same body with another status.
+
 ## Checklist
 
 - [ ] `npm run check` passes
 - [ ] a fixture per supported status, captured from a real notification, anonymised
-- [ ] the official SDK accepts zatura's signature
+- [ ] the official SDK — or an independent implementation when there is none —
+      accepts zatura's signature
 - [ ] the body is rejected when a byte changes
 - [ ] no invented key compared to the fixture
 - [ ] `zatura list` shows the provider and its events
-- [ ] `zatura test` passes all eight scenarios against
+- [ ] `zatura test` passes every applicable scenario against
       `examples/express-server/fixed.ts`, and fails at least four against
       `examples/express-server/vulnerable.ts`
