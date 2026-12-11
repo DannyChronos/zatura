@@ -32,7 +32,8 @@
     "changeset": "changeset",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "prepublishOnly": "npm run check",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "demo": "tsx scripts/demo.ts"
   },
   "keywords": [
     "webhook",

@@ -83,6 +83,9 @@ status is accepted as "reachable", but the body must match that shape.
 Without a probe, state checks are reported as `unverified`, never as `passed`,
 and `zatura test` exits with `2`.
 
+Ready-to-copy probes: [`docs/probe-express.md`](docs/probe-express.md) and
+[`docs/probe-nestjs.md`](docs/probe-nestjs.md).
+
 ## Scenarios
 
 | id | What it sends | What a correct server does |
@@ -195,6 +198,7 @@ Three limits, all measured against the sandbox rather than assumed:
 ```bash
 npm install
 npm run check     # lint, typecheck, tests, build
+npm run demo      # vulnerable then fixed example, both reports
 ```
 
 See `CONTRIBUTING.md` for the architecture rules and `docs/adding-a-provider.md`

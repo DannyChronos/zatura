@@ -13,6 +13,8 @@ import { pathToFileURL } from 'node:url';
 import express from 'express';
 import type { Express } from 'express';
 
+import { createProbeRouter } from './probe.js';
+
 const TOLERANCE_SECONDS = 300;
 
 export type ConfirmTransaction = (transactionId: number) => Promise<boolean>;
@@ -93,9 +95,7 @@ export function createFixedApp(options: Options): Express {
     return created;
   };
 
-  app.get('/orders/:reference', (req, res) => {
-    res.json(order(req.params.reference));
-  });
+  app.use(createProbeRouter(order));
 
   // Raw body on this route only: the signature covers the exact bytes.
   app.post(
