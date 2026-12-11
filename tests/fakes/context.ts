@@ -15,6 +15,7 @@ export interface ContextOptions {
   readonly ids?: FakeIds;
   readonly lateDelayMs?: number;
   readonly currency?: string;
+  readonly concurrency?: number;
 }
 
 export function fakeContext(options: ContextOptions = {}): ScenarioContext {
@@ -31,5 +32,6 @@ export function fakeContext(options: ContextOptions = {}): ScenarioContext {
     ids: options.ids ?? new FakeIds(),
     probe: options.probe ?? null,
     lateDelayMs: options.lateDelayMs ?? 30_000,
+    concurrency: options.concurrency ?? 10,
   };
 }

@@ -4,6 +4,7 @@ import { startFixedServer } from '../../examples/express-server/fixed.js';
 import { startFixedPaystackServer } from '../../examples/express-server/fixed-paystack.js';
 import { startVulnerableServer } from '../../examples/express-server/vulnerable.js';
 import { startVulnerablePaystackServer } from '../../examples/express-server/vulnerable-paystack.js';
+import { startRacyServer } from '../../examples/express-server/racy.js';
 import { assemble } from '../../src/cli/assemble.js';
 import { runTest } from '../../src/cli/test.js';
 
@@ -76,8 +77,8 @@ describe('zatura test against the example servers', () => {
 
     expect(code).toBe(0);
     expect(report.verdict).toBe('passed');
-    expect(report.scenarios).toHaveLength(8);
     expect(report.scenarios.every((scenario) => scenario.verdict === 'passed')).toBe(true);
+    expect(report.scenarios).toHaveLength(12); 
   });
 
   it('fails at least four scenarios on the vulnerable server', async () => {
@@ -179,8 +180,13 @@ describe('zatura test against the paystack examples', () => {
 
     expect(code).toBe(0);
     expect(report.verdict).toBe('passed');
-    expect(passed).toHaveLength(5);
-    expect(skipped.sort()).toEqual(['declined', 'out-of-order', 'stale-signature']);
+    expect(passed).toHaveLength(8);
+    expect(skipped.sort()).toEqual([
+      'concurrent-approve-decline',
+      'declined',
+      'out-of-order',
+      'stale-signature',
+    ]);
   });
 
   it('fails the signature and amount scenarios on the vulnerable server', async () => {
@@ -196,5 +202,44 @@ describe('zatura test against the paystack examples', () => {
     expect(failed).toEqual(
       expect.arrayContaining(['duplicate', 'bad-signature', 'amount-mismatch']),
     );
+  });
+});
+
+describe('zatura test against the racy example', () => {
+  it('catches the lost update that other scenarios miss', async () => {
+    const running = await startRacyServer({ secret: SECRET, expectedAmount: AMOUNT });
+    closers.push(running.close);
+
+    const lines: string[] = [];
+    const deps = {
+      ...assemble(),
+      log: (line: string) => lines.push(line),
+      logError: () => {},
+    };
+
+    const code = await runTest(
+      {
+        amount: AMOUNT,
+        lateDelayMs: 0,
+        allowRemote: false,
+        json: true,
+        concurrency: 10,
+        target: running.url,
+        env: {
+          ZATURA_SECRET: SECRET,
+          ZATURA_PROBE: running.probeUrl,
+        } as NodeJS.ProcessEnv,
+      },
+      deps,
+    );
+
+    const report = JSON.parse(lines.join('\n')) as Report;
+    const failed = report.scenarios
+      .filter((scenario) => scenario.verdict === 'failed')
+      .map((scenario) => scenario.id);
+
+    expect(code).toBe(1);
+    expect(failed).toContain('concurrent-duplicate');
+    expect(failed).toContain('duplicate');
   });
 });

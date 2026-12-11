@@ -13,6 +13,7 @@ const fileSchema = z.object({
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
   lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
   probe: z.url().optional(),
+  concurrency: z.number().int().min(1).max(100).default(10),
 });
 
 const resolvedSchema = z.object({
@@ -23,6 +24,7 @@ const resolvedSchema = z.object({
   timeoutMs: z.number().int().positive().max(60_000),
   lateDelayMs: z.number().int().min(0).max(600_000),
   probe: z.url().optional(),
+  concurrency: z.number().int().min(1).max(100),
 });
 
 export interface Settings {
@@ -33,6 +35,7 @@ export interface Settings {
   readonly timeoutMs: number;
   readonly lateDelayMs: number;
   readonly probe: string | null;
+  readonly concurrency: number;
 }
 
 export interface LoadOptions {
@@ -45,6 +48,7 @@ export interface LoadOptions {
   readonly lateDelayMs?: number;
   readonly allowRemote?: boolean;
   readonly env?: NodeJS.ProcessEnv;
+  readonly concurrency?: number;
 }
 
 function parseOrFail<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
@@ -121,6 +125,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     lateDelayMs:
       options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
     probe: env.ZATURA_PROBE ?? file.probe,
+    concurrency: options.concurrency ?? envInt(env, 'ZATURA_CONCURRENCY') ?? file.concurrency,
   };
 
   if (merged.target === undefined) {
@@ -152,5 +157,6 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     timeoutMs: settings.timeoutMs,
     lateDelayMs: settings.lateDelayMs,
     probe: settings.probe ?? null,
+    concurrency: settings.concurrency,
   };
 }

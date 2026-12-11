@@ -21,6 +21,7 @@ export interface TestOptions {
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
   readonly env?: NodeJS.ProcessEnv;
+  readonly concurrency?: number;
 }
 
 export async function runTest(
@@ -35,6 +36,7 @@ export async function runTest(
       ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.lateDelayMs === undefined ? {} : { lateDelayMs: options.lateDelayMs }),
+      ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
       ...(options.env === undefined ? {} : { env: options.env }),
       allowRemote: options.allowRemote,
     });
@@ -69,6 +71,7 @@ export async function runTest(
       currency: settings.currency,
       timeoutMs: settings.timeoutMs,
       lateDelayMs: settings.lateDelayMs,
+      concurrency: settings.concurrency,
       adapter,
       sender: deps.sender,
       clock: deps.clock,
@@ -105,6 +108,7 @@ export function createTestCommand(deps: Deps): Command {
     .option('--late-delay <ms>', 'delay used by the late scenario', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
     .option('--json', 'machine-readable report', false)
+    .option('--concurrency <n>', 'parallel deliveries per concurrent scenario', Number)
     .action(async (flags) => {
       process.exitCode = await runTest(
         {
@@ -117,6 +121,7 @@ export function createTestCommand(deps: Deps): Command {
           ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
           ...(flags.lateDelay === undefined ? {} : { lateDelayMs: flags.lateDelay }),
+          ...(flags.concurrency === undefined ? {} : { concurrency: flags.concurrency }),
         },
         deps,
       );

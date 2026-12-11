@@ -90,6 +90,10 @@ and `zatura test` exits with `2`.
 | `success` | one approved payment | 2xx, order paid, 1 credit |
 | `declined` | one declined payment | 2xx, 0 credit |
 | `duplicate` | the same event 3 times, 2 in parallel | 1 credit only |
+| `concurrent-duplicate` | the same event N times, all in parallel | 1 credit, no 5xx |
+| `concurrent-approve-decline` | approval and decline racing, 3 rounds | never 2 credits |
+| `concurrent-multi-orders` | N distinct orders in parallel | 1 credit each, no cross-contamination |
+| `retry-after-5xx` | the same delivery sent twice | 1 credit, not lost, not doubled |
 | `bad-signature` | valid body, forged signature | 4xx, 0 credit |
 | `stale-signature` | valid signature, one hour old | 4xx, 0 credit |
 | `late` | an approval after the cancellation delay | order paid or flagged, never lost |
@@ -109,7 +113,8 @@ zatura test --json                  # machine-readable report
 (default `order_zatura`), `--provider <name>`, `--config <path>`,
 `--target <url>`, `--timeout <ms>`, `--allow-remote`, `--json`.
 
-`test` options: the same, plus `--late-delay <ms>`.
+`test` options: the same, plus `--late-delay <ms>` and `--concurrency <n>`
+(number of parallel deliveries, default 10).
 
 `send` exits `0` on a 2xx answer, `1` on any other status, `2` on a
 configuration error or an unreachable server.
@@ -146,13 +151,16 @@ proven.
 
 ## Example servers
 
-`examples/express-server/` contains two tiny Express apps used by the test
-suite:
+`examples/express-server/` contains small Express apps used by the test suite:
 
 - `vulnerable.ts` accepts anything, never checks the signature, never dedupes
   and never compares amounts. zatura must fail at least four scenarios on it.
 - `fixed.ts` verifies the signature, dedupes by transaction, checks the amount
-  and confirms with the provider. zatura must pass all eight.
+  and confirms with the provider. zatura must pass every applicable scenario.
+- `racy.ts` verifies the signature and the amount, but reads the order, waits,
+  then writes. It looks correct under sequential traffic and loses updates
+  under parallel traffic: `concurrent-duplicate` must catch it.
+- The `*-paystack.ts` variants do the same for Paystack's legacy signature.
 
 ```bash
 npx tsx examples/express-server/fixed.ts

@@ -21,6 +21,8 @@ export interface ScenarioContext {
   readonly probe: StateProbe | null;
   /** Delay before the `late` scenario delivers, in milliseconds. */
   readonly lateDelayMs: number;
+  /** Number of simultaneous deliveries used by the concurrent scenarios. */
+  readonly concurrency: number;
 }
 
 export interface Scenario {

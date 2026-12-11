@@ -13,6 +13,10 @@ import { late } from '../scenarios/late.js';
 import { outOfOrder } from '../scenarios/out-of-order.js';
 import { staleSignature } from '../scenarios/stale-signature.js';
 import { paystack } from '../providers/paystack/adapter.js';
+import { concurrentDuplicate } from '../scenarios/concurrent-duplicate.js';
+import { concurrentApproveDecline } from '../scenarios/concurrent-approve-decline.js';
+import { concurrentMultiOrders } from '../scenarios/concurrent-multi-orders.js';
+import { retryAfterError } from '../scenarios/retry-after-5xx.js';
 
 export interface Deps {
   readonly registry: Registry;
@@ -31,6 +35,10 @@ export function assemble(): Deps {
     // Order matters: `success` first gives the clearest first failure.
   registry.addScenario(declined);
   registry.addScenario(duplicate);
+  registry.addScenario(concurrentDuplicate);
+  registry.addScenario(concurrentApproveDecline);
+  registry.addScenario(concurrentMultiOrders);
+  registry.addScenario(retryAfterError);
   registry.addScenario(badSignature);
   registry.addScenario(staleSignature);
   registry.addScenario(late);
