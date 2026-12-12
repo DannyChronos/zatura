@@ -35,21 +35,24 @@ export const fedapay: ProviderAdapter = {
   name: 'fedapay',
   events: EVENTS,
   signatureHeader: 'X-FEDAPAY-SIGNATURE',
+  statuses: ['approved', 'declined', 'canceled'],
+  currencies: ['XOF'],
+  signerIncludesTimestamp: true,
 
   build(event, secret, signedAt): WebhookRequest {
+    if (event.currency !== 'XOF') {
+      throw new TypeError(`fedapay adapter supports XOF only, got "${event.currency}"`);
+    }
     const transactionId = Number(event.id);
     if (!Number.isSafeInteger(transactionId)) {
-      throw new TypeError(
-        `fedapay needs a numeric event id, got "${event.id}"`,
-      );
+      throw new TypeError(`fedapay needs a numeric event id, got "${event.id}"`);
     }
 
     const occurredAt = event.occurredAt;
     const createdAt = new Date(occurredAt.getTime() - 30_000);
     // approved/declined always carry a payment method in the real payloads we
     // captured; `canceled` does not, so we do not invent one for it.
-    const paid =
-      event.status === 'approved' || event.status === 'declined';
+    const paid = event.status === 'approved' || event.status === 'declined';
 
     // Shape copied from fixtures/transaction.approved.json. The contract test
     // rejects any key FedaPay does not send, so do not invent fields here.
@@ -112,7 +115,7 @@ export const fedapay: ProviderAdapter = {
           klass: 'v1/currency',
           id: 1,
           name: 'FCFA',
-          iso: 'XOF',
+          iso: event.currency,
           code: 952,
           prefix: null,
           suffix: 'CFA',

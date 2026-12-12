@@ -14,6 +14,8 @@ export interface ContextOptions {
   readonly clock?: FakeClock;
   readonly ids?: FakeIds;
   readonly lateDelayMs?: number;
+  readonly currency?: string;
+  readonly concurrency?: number;
 }
 
 export function fakeContext(options: ContextOptions = {}): ScenarioContext {
@@ -22,6 +24,7 @@ export function fakeContext(options: ContextOptions = {}): ScenarioContext {
     amount: options.amount ?? 5000,
     secret: 'wh_test',
     target: 'http://localhost:3000/webhooks/fedapay',
+    currency: options.currency ?? 'XOF',
     timeoutMs: 5000,
     adapter: options.adapter ?? new FakeAdapter(),
     sender: options.sender ?? new FakeSender(),
@@ -29,5 +32,6 @@ export function fakeContext(options: ContextOptions = {}): ScenarioContext {
     ids: options.ids ?? new FakeIds(),
     probe: options.probe ?? null,
     lateDelayMs: options.lateDelayMs ?? 30_000,
+    concurrency: options.concurrency ?? 10,
   };
 }

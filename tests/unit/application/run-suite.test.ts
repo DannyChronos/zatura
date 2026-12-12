@@ -71,4 +71,12 @@ describe('runSuite', () => {
 
     expect(report.durationMs).toBe(0);
   });
+
+  it('keeps passed when only some scenarios were skipped', () => {
+    expect(aggregateVerdict(['passed', 'skipped'])).toBe('passed');
+  });
+
+  it('is skipped when nothing was executed at all', () => {
+    expect(aggregateVerdict(['skipped', 'skipped'])).toBe('skipped');
+  });
 });

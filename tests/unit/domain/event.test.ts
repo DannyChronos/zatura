@@ -12,14 +12,14 @@ const valid = {
 } as const;
 
 describe('createPaymentEvent', () => {
-    it('returns a frozen event', () => {
+  it('returns a frozen event', () => {
     const event = createPaymentEvent(valid);
 
     expect(event.amount).toBe(5000);
     expect(Object.isFrozen(event)).toBe(true);
   });
 
-   it('rejects an empty id', () => {
+  it('rejects an empty id', () => {
     expect(() => createPaymentEvent({ ...valid, id: '  ' })).toThrow(TypeError);
   });
 
@@ -32,13 +32,19 @@ describe('createPaymentEvent', () => {
   });
 
   it('rejects an invalid date', () => {
-    expect(() => createPaymentEvent({ ...valid, occurredAt: new Date('nope') })).toThrow(
-      TypeError,
-    );
+    expect(() => createPaymentEvent({ ...valid, occurredAt: new Date('nope') })).toThrow(TypeError);
   });
 
   it('rejects an unknown status coming from outside', () => {
     const forged = { ...valid, status: 'refunded' } as unknown as typeof valid;
     expect(() => createPaymentEvent(forged)).toThrow(TypeError);
+  });
+
+  it('accepts any ISO currency code', () => {
+    expect(createPaymentEvent({ ...valid, currency: 'NGN' }).currency).toBe('NGN');
+  });
+
+  it('rejects a malformed currency', () => {
+    expect(() => createPaymentEvent({ ...valid, currency: 'xof' })).toThrow(TypeError);
   });
 });

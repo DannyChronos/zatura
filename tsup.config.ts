@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig([
-   // 1. Library: ESM + CJS + type declarations.
+  // 1. Library: ESM + CJS + type declarations.
   {
     entry: { index: 'src/index.ts' },
     format: ['esm', 'cjs'],

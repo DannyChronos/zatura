@@ -35,7 +35,10 @@ export class Registry {
   scenario(id: string): Scenario {
     const scenario = this.scenariosById.get(id);
     if (scenario === undefined) {
-      const known = this.scenarios().map((entry) => entry.id).join(', ') || 'none';
+      const known =
+        this.scenarios()
+          .map((entry) => entry.id)
+          .join(', ') || 'none';
       throw new Error(`unknown scenario "${id}" (known: ${known})`);
     }
     return scenario;

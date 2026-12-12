@@ -45,4 +45,23 @@ describe('reporters', () => {
     expect(formatJson(input)).not.toContain('wh_');
     expect(formatConsole(input)).not.toContain('wh_');
   });
+
+  it('marks a skipped scenario without failing the suite', () => {
+    const text = formatConsole({
+      ...input,
+      report: {
+        verdict: 'passed',
+        durationMs: 1,
+        runs: [
+          {
+            scenarioId: 'stale-signature',
+            durationMs: 1,
+            result: { verdict: 'skipped', reason: 'no timestamp in the signature' },
+          },
+        ],
+      },
+    });
+
+    expect(text).toContain('SKIP  stale-signature');
+  });
 });

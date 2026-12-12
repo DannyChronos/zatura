@@ -2,11 +2,7 @@ import type { HttpSender, SendResult } from '../domain/ports.js';
 import type { WebhookRequest } from '../domain/webhook.js';
 
 export const httpSender: HttpSender = {
-  async send(
-    url: string,
-    request: WebhookRequest,
-    timeoutMs: number,
-  ): Promise<SendResult> {
+  async send(url: string, request: WebhookRequest, timeoutMs: number): Promise<SendResult> {
     const startedAt = performance.now();
 
     const response = await fetch(url, {

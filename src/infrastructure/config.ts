@@ -8,38 +8,50 @@ export class ConfigError extends Error {}
 const fileSchema = z.object({
   provider: z.string().min(1).default('fedapay'),
   target: z.url().optional(),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default('XOF'),
   secretEnv: z.string().min(1).default('ZATURA_SECRET'),
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
   lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
   probe: z.url().optional(),
+  concurrency: z.number().int().min(1).max(100).default(10),
 });
 
 const resolvedSchema = z.object({
   provider: z.string().min(1),
   target: z.url(),
+  currency: z.string().regex(/^[A-Z]{3}$/),
   secretEnv: z.string().min(1),
   timeoutMs: z.number().int().positive().max(60_000),
   lateDelayMs: z.number().int().min(0).max(600_000),
   probe: z.url().optional(),
+  concurrency: z.number().int().min(1).max(100),
 });
 
 export interface Settings {
   readonly provider: string;
   readonly target: string;
+  readonly currency: string;
   readonly secret: string;
   readonly timeoutMs: number;
   readonly lateDelayMs: number;
   readonly probe: string | null;
+  readonly concurrency: number;
 }
 
 export interface LoadOptions {
   readonly cwd?: string;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
+  readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
   readonly allowRemote?: boolean;
   readonly env?: NodeJS.ProcessEnv;
+  readonly concurrency?: number;
 }
 
 function parseOrFail<T>(schema: z.ZodType<T>, value: unknown, label: string): T {
@@ -98,23 +110,21 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'ENOENT') {
-      throw new ConfigError(
-        `cannot read ${configPath}: ${(error as Error).message}`,
-      );
+      throw new ConfigError(`cannot read ${configPath}: ${(error as Error).message}`);
     }
   }
 
   const file = parseOrFail(fileSchema, raw, configPath);
 
   const merged = {
-    provider: env.ZATURA_PROVIDER ?? file.provider,
+    provider: options.provider ?? env.ZATURA_PROVIDER ?? file.provider,
     target: options.target ?? env.ZATURA_TARGET ?? file.target,
+    currency: options.currency ?? env.ZATURA_CURRENCY ?? file.currency,
     secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,
-    timeoutMs:
-      options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
-    lateDelayMs:
-      options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
+    timeoutMs: options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
+    lateDelayMs: options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
     probe: env.ZATURA_PROBE ?? file.probe,
+    concurrency: options.concurrency ?? envInt(env, 'ZATURA_CONCURRENCY') ?? file.concurrency,
   };
 
   if (merged.target === undefined) {
@@ -141,9 +151,11 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   return {
     provider: settings.provider,
     target: settings.target,
+    currency: settings.currency,
     secret,
     timeoutMs: settings.timeoutMs,
     lateDelayMs: settings.lateDelayMs,
     probe: settings.probe ?? null,
+    concurrency: settings.concurrency,
   };
 }

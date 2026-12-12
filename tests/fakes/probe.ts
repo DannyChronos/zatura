@@ -14,7 +14,7 @@ export class FakeProbe implements StateProbe {
     this.reads.push(reference);
     const state = this.states.get(reference);
     if (state === undefined) {
-      throw new Error(`FakeProbe : aucun état pour "${reference}"`);
+      throw new Error(`FakeProbe: no state for "${reference}"`);
     }
     return state;
   }

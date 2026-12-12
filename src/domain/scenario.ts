@@ -7,6 +7,8 @@ export interface ScenarioContext {
   readonly reference: string;
   /** Order amount, in FCFA. */
   readonly amount: number;
+  /** ISO 4217 code used to build events. */
+  readonly currency: string;
   /** Secret used to sign the fake notification. */
   readonly secret: string;
   /** Full URL of the webhook endpoint under test. */
@@ -19,6 +21,8 @@ export interface ScenarioContext {
   readonly probe: StateProbe | null;
   /** Delay before the `late` scenario delivers, in milliseconds. */
   readonly lateDelayMs: number;
+  /** Number of simultaneous deliveries used by the concurrent scenarios. */
+  readonly concurrency: number;
 }
 
 export interface Scenario {

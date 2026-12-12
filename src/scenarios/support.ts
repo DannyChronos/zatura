@@ -6,6 +6,7 @@ import type { WebhookRequest } from '../domain/webhook.js';
 
 export interface EventOverrides {
   readonly id?: string;
+  readonly reference?: string;
   readonly amount?: number;
   readonly occurredAt?: Date;
 }
@@ -17,10 +18,10 @@ export function makeEvent(
 ): PaymentEvent {
   return createPaymentEvent({
     id: overrides.id ?? context.ids.next(),
-    reference: context.reference,
+    reference: overrides.reference ?? context.reference,
     status,
     amount: overrides.amount ?? context.amount,
-    currency: 'XOF',
+    currency: context.currency,
     occurredAt: overrides.occurredAt ?? context.clock.now(),
   });
 }
@@ -38,15 +39,8 @@ export interface Attempt {
   readonly durationMs: number;
 }
 
-export async function deliver(
-  context: ScenarioContext,
-  request: WebhookRequest,
-): Promise<Attempt> {
-  const result = await context.sender.send(
-    context.target,
-    request,
-    context.timeoutMs,
-  );
+export async function deliver(context: ScenarioContext, request: WebhookRequest): Promise<Attempt> {
+  const result = await context.sender.send(context.target, request, context.timeoutMs);
   return { status: result.status, durationMs: result.durationMs };
 }
 
@@ -56,9 +50,7 @@ export type ProbeOutcome =
   | { readonly kind: 'state'; readonly state: ProbeState };
 
 /** Never throws: a broken probe is "unknown", not "failed". */
-export async function probeState(
-  context: ScenarioContext,
-): Promise<ProbeOutcome> {
+export async function probeState(context: ScenarioContext): Promise<ProbeOutcome> {
   if (context.probe === null) return { kind: 'absent' };
 
   try {
@@ -75,4 +67,13 @@ export function is2xx(status: number): boolean {
 
 export function is4xx(status: number): boolean {
   return status >= 400 && status <= 499;
+}
+
+/** Fires the same request `count` times concurrently. */
+export async function deliverMany(
+  context: ScenarioContext,
+  request: WebhookRequest,
+  count: number,
+): Promise<Attempt[]> {
+  return Promise.all(Array.from({ length: count }, () => deliver(context, request)));
 }

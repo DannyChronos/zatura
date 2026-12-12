@@ -1,4 +1,4 @@
-import { failed, passed, unverified } from '../domain/result.js';
+import { failed, passed, skipped, unverified } from '../domain/result.js';
 import type { Scenario } from '../domain/scenario.js';
 import { build, deliver, is2xx, makeEvent, probeState } from './support.js';
 
@@ -7,10 +7,11 @@ export const declined: Scenario = {
   description: 'A declined payment is acknowledged and credits nothing.',
 
   async run(context) {
-    const attempt = await deliver(
-      context,
-      build(context, makeEvent(context, 'declined')),
-    );
+    if (!context.adapter.statuses.includes('declined')) {
+      return skipped(`${context.adapter.name} does not notify declined payments`);
+    }
+
+    const attempt = await deliver(context, build(context, makeEvent(context, 'declined')));
 
     if (!is2xx(attempt.status)) {
       return failed(`expected a 2xx status, got ${attempt.status}`);

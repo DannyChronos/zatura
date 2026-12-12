@@ -1,4 +1,4 @@
-import { failed, passed, unverified } from '../domain/result.js';
+import { failed, passed, skipped, unverified } from '../domain/result.js';
 import type { Scenario } from '../domain/scenario.js';
 import { build, deliver, is2xx, makeEvent, probeState } from './support.js';
 
@@ -7,6 +7,10 @@ export const outOfOrder: Scenario = {
   description: 'An older decline arriving after the approval leaves the order paid.',
 
   async run(context) {
+    if (!context.adapter.statuses.includes('declined')) {
+      return skipped(`${context.adapter.name} does not notify declined payments`);
+    }
+
     const id = context.ids.next();
     const now = context.clock.now();
 
@@ -29,8 +33,14 @@ export const outOfOrder: Scenario = {
         }),
       ),
     );
-    if (olderDecline.status >= 500) {
-      return failed(`the server crashed on an older event (${olderDecline.status})`);
+    // An older event may be ignored (2xx) or refused (4xx), but it must never
+    // crash the server (5xx) nor redirect it (3xx): both hide a real problem.
+    const acceptable =
+      (olderDecline.status >= 200 && olderDecline.status <= 299) ||
+      (olderDecline.status >= 400 && olderDecline.status <= 499);
+
+    if (!acceptable) {
+      return failed(`expected 2xx or 4xx for the older decline, got ${olderDecline.status}`);
     }
 
     const outcome = await probeState(context);

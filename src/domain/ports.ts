@@ -1,5 +1,4 @@
-import type { WebhookRequest } from "./webhook.js";
-
+import type { WebhookRequest } from './webhook.js';
 
 export interface SendResult {
   readonly status: number;

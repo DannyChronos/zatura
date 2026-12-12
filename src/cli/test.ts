@@ -15,22 +15,25 @@ export interface TestOptions {
   readonly allowRemote: boolean;
   readonly json: boolean;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
+  readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
   readonly env?: NodeJS.ProcessEnv;
+  readonly concurrency?: number;
 }
 
-export async function runTest(
-  options: TestOptions,
-  deps: Deps = assemble(),
-): Promise<number> {
+export async function runTest(options: TestOptions, deps: Deps = assemble()): Promise<number> {
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
+      ...(options.provider === undefined ? {} : { provider: options.provider }),
       ...(options.target === undefined ? {} : { target: options.target }),
+      ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.lateDelayMs === undefined ? {} : { lateDelayMs: options.lateDelayMs }),
+      ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
       ...(options.env === undefined ? {} : { env: options.env }),
       allowRemote: options.allowRemote,
     });
@@ -48,6 +51,13 @@ export async function runTest(
     }
 
     const adapter = deps.registry.provider(settings.provider);
+
+    if (!adapter.currencies.includes(settings.currency)) {
+      throw new ConfigError(
+        `provider ${adapter.name} does not support ${settings.currency}; supported: ${adapter.currencies.join(', ')}`,
+      );
+    }
+
     const scenarios = deps.registry.scenarios();
 
     const report = await runSuite(scenarios, (scenario): ScenarioContext => ({
@@ -55,8 +65,10 @@ export async function runTest(
       amount: options.amount,
       secret: settings.secret,
       target: settings.target,
+      currency: settings.currency,
       timeoutMs: settings.timeoutMs,
       lateDelayMs: settings.lateDelayMs,
+      concurrency: settings.concurrency,
       adapter,
       sender: deps.sender,
       clock: deps.clock,
@@ -87,10 +99,13 @@ export function createTestCommand(deps: Deps): Command {
     .option('--amount <number>', 'order amount in FCFA', Number, 5000)
     .option('--config <path>', 'path to zatura.config.json')
     .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--provider <name>', 'provider to use, overrides the config file')
+    .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'per-request timeout in milliseconds', Number)
     .option('--late-delay <ms>', 'delay used by the late scenario', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
     .option('--json', 'machine-readable report', false)
+    .option('--concurrency <n>', 'parallel deliveries per concurrent scenario', Number)
     .action(async (flags) => {
       process.exitCode = await runTest(
         {
@@ -98,9 +113,12 @@ export function createTestCommand(deps: Deps): Command {
           allowRemote: flags.allowRemote,
           json: flags.json,
           ...(flags.config === undefined ? {} : { configPath: flags.config }),
+          ...(flags.provider === undefined ? {} : { provider: flags.provider }),
           ...(flags.target === undefined ? {} : { target: flags.target }),
+          ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
           ...(flags.lateDelay === undefined ? {} : { lateDelayMs: flags.lateDelay }),
+          ...(flags.concurrency === undefined ? {} : { concurrency: flags.concurrency }),
         },
         deps,
       );

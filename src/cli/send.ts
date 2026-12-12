@@ -10,27 +10,34 @@ export interface SendOptions {
   readonly amount: number;
   readonly reference: string;
   readonly configPath?: string;
+  readonly provider?: string;
   readonly target?: string;
+  readonly currency?: string;
   readonly timeoutMs?: number;
   readonly allowRemote: boolean;
   readonly json: boolean;
   readonly env?: NodeJS.ProcessEnv;
 }
 
-export async function runSend(
-  options: SendOptions,
-  deps: Deps = assemble(),
-): Promise<number> {
+export async function runSend(options: SendOptions, deps: Deps = assemble()): Promise<number> {
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
+      ...(options.provider === undefined ? {} : { provider: options.provider }),
       ...(options.target === undefined ? {} : { target: options.target }),
+      ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       allowRemote: options.allowRemote,
       ...(options.env === undefined ? {} : { env: options.env }),
     });
 
     const adapter = deps.registry.provider(settings.provider);
+
+    if (!adapter.currencies.includes(settings.currency)) {
+      throw new ConfigError(
+        `provider ${adapter.name} does not support ${settings.currency}; supported: ${adapter.currencies.join(', ')}`,
+      );
+    }
 
     const status = adapter.events[options.event];
     if (status === undefined) {
@@ -45,16 +52,12 @@ export async function runSend(
       reference: options.reference,
       status,
       amount: options.amount,
-      currency: 'XOF',
+      currency: settings.currency,
       occurredAt: deps.clock.now(),
     });
 
     const request = adapter.build(event, settings.secret, deps.clock.now());
-    const result = await deps.sender.send(
-      settings.target,
-      request,
-      settings.timeoutMs,
-    );
+    const result = await deps.sender.send(settings.target, request, settings.timeoutMs);
 
     if (options.json) {
       deps.log(
@@ -66,9 +69,7 @@ export async function runSend(
         }),
       );
     } else {
-      deps.log(
-        `POST ${settings.target} -> ${result.status} (${result.durationMs} ms)`,
-      );
+      deps.log(`POST ${settings.target} -> ${result.status} (${result.durationMs} ms)`);
     }
 
     return result.status >= 200 && result.status <= 299 ? 0 : 1;
@@ -91,6 +92,8 @@ export function createSendCommand(deps: Deps): Command {
     .option('--reference <value>', 'order reference', 'order_zatura')
     .option('--config <path>', 'path to zatura.config.json')
     .option('--target <url>', 'webhook URL, overrides the config file')
+    .option('--provider <name>', 'provider to use, overrides the config file')
+    .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'request timeout in milliseconds', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
     .option('--json', 'machine-readable output', false)
@@ -103,7 +106,9 @@ export function createSendCommand(deps: Deps): Command {
           allowRemote: flags.allowRemote,
           json: flags.json,
           ...(flags.config === undefined ? {} : { configPath: flags.config }),
+          ...(flags.provider === undefined ? {} : { provider: flags.provider }),
           ...(flags.target === undefined ? {} : { target: flags.target }),
+          ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
         },
         deps,

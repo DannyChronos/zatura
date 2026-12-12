@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { staleSignature } from '../../../src/scenarios/stale-signature.js';
+import { FakeAdapter } from '../../fakes/adapter.js';
 import { FakeClock } from '../../fakes/clock.js';
 import { fakeContext } from '../../fakes/context.js';
 import { FakeProbe } from '../../fakes/probe.js';
@@ -30,5 +31,16 @@ describe('stale-signature scenario', () => {
   it('fails when the server accepts a one-hour-old signature', async () => {
     const result = await staleSignature.run(fakeContext({ probe }));
     expect(result.verdict).toBe('failed');
+  });
+
+  it('is skipped for a provider without a timestamp in the signature', async () => {
+    const adapter = new FakeAdapter();
+    adapter.signerIncludesTimestamp = false;
+    const sender = rejecting();
+
+    const result = await staleSignature.run(fakeContext({ probe, sender, adapter }));
+
+    expect(result.verdict).toBe('skipped');
+    expect(sender.sent).toHaveLength(0);
   });
 });

@@ -26,4 +26,14 @@ describe('out-of-order scenario', () => {
 
     expect(result.verdict).toBe('failed');
   });
+
+  it('is skipped for a provider that never notifies a decline', async () => {
+    const adapter = new FakeAdapter();
+    adapter.statuses = ['approved'];
+
+    const result = await outOfOrder.run(fakeContext({ adapter }));
+
+    expect(result.verdict).toBe('skipped');
+    expect(adapter.built).toHaveLength(0);
+  });
 });

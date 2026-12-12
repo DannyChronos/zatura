@@ -13,16 +13,12 @@ export const success: Scenario = {
       reference: context.reference,
       status: 'approved',
       amount: context.amount,
-      currency: 'XOF',
+      currency: context.currency,
       occurredAt: context.clock.now(),
     });
 
     const request = context.adapter.build(event, context.secret, context.clock.now());
-    const response = await context.sender.send(
-      context.target,
-      request,
-      context.timeoutMs,
-    );
+    const response = await context.sender.send(context.target, request, context.timeoutMs);
 
     if (response.status < 200 || response.status > 299) {
       return failed(`expected a 2xx status, got ${response.status}`);
