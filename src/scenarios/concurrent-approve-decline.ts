@@ -36,7 +36,9 @@ export const concurrentApproveDecline: Scenario = {
       return unverified(`${ROUNDS} rounds of approve/decline, but the probe is not configured`);
     }
     if (outcome.kind === 'error') {
-      return unverified(`${ROUNDS} rounds of approve/decline, but the probe failed: ${outcome.message}`);
+      return unverified(
+        `${ROUNDS} rounds of approve/decline, but the probe failed: ${outcome.message}`,
+      );
     }
     if (outcome.state.creditCount > 1) {
       return failed(`expected at most 1 credit, got ${outcome.state.creditCount}`);

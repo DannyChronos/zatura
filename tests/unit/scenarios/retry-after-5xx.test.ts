@@ -5,8 +5,7 @@ import { fakeContext } from '../../fakes/context.js';
 import { FakeProbe } from '../../fakes/probe.js';
 import { FakeSender } from '../../fakes/sender.js';
 
-const probe = (creditCount: number) =>
-  new FakeProbe({ order_42: { status: 'paid', creditCount } });
+const probe = (creditCount: number) => new FakeProbe({ order_42: { status: 'paid', creditCount } });
 
 describe('retry-after-5xx scenario', () => {
   it('passes when the retry keeps a single credit', async () => {

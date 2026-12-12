@@ -16,9 +16,7 @@ describe('concurrent-multi-orders scenario', () => {
       order_42_3: state('paid', 1),
     });
 
-    const result = await concurrentMultiOrders.run(
-      fakeContext({ probe, sender, concurrency: 3 }),
-    );
+    const result = await concurrentMultiOrders.run(fakeContext({ probe, sender, concurrency: 3 }));
 
     expect(result.verdict).toBe('passed');
     expect(sender.sent).toHaveLength(3);
@@ -31,9 +29,7 @@ describe('concurrent-multi-orders scenario', () => {
       order_42_3: state('paid', 1),
     });
 
-    const result = await concurrentMultiOrders.run(
-      fakeContext({ probe, concurrency: 3 }),
-    );
+    const result = await concurrentMultiOrders.run(fakeContext({ probe, concurrency: 3 }));
 
     expect(result.verdict).toBe('failed');
     expect(result.reason).toContain('order_42_1');
@@ -44,18 +40,14 @@ describe('concurrent-multi-orders scenario', () => {
     sender.behaviour = () => ({ status: 503, durationMs: 1 });
     const probe = new FakeProbe({ order_42_1: state('paid', 1) });
 
-    const result = await concurrentMultiOrders.run(
-      fakeContext({ probe, sender, concurrency: 1 }),
-    );
+    const result = await concurrentMultiOrders.run(fakeContext({ probe, sender, concurrency: 1 }));
 
     expect(result.verdict).toBe('failed');
     expect(result.reason).toContain('5xx');
   });
 
   it('stays unverified without a probe', async () => {
-    const result = await concurrentMultiOrders.run(
-      fakeContext({ probe: null, concurrency: 2 }),
-    );
+    const result = await concurrentMultiOrders.run(fakeContext({ probe: null, concurrency: 2 }));
 
     expect(result.verdict).toBe('unverified');
   });

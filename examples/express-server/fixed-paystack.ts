@@ -78,74 +78,67 @@ export function createFixedPaystackApp(options: Options): Express {
   });
 
   // Raw body on this route only: the signature covers the exact bytes.
-  app.post(
-    '/webhooks/paystack',
-    express.raw({ type: 'application/json' }),
-    async (req, res) => {
-      const raw = req.body as Buffer;
-      const header = req.headers['x-paystack-signature'];
+  app.post('/webhooks/paystack', express.raw({ type: 'application/json' }), async (req, res) => {
+    const raw = req.body as Buffer;
+    const header = req.headers['x-paystack-signature'];
 
-      if (!Buffer.isBuffer(raw)) {
-        res.status(415).json({ error: 'expected application/json' });
-        return;
-      }
+    if (!Buffer.isBuffer(raw)) {
+      res.status(415).json({ error: 'expected application/json' });
+      return;
+    }
 
-      if (!signatureIsValid(raw, Array.isArray(header) ? header[0] : header, options.secret)) {
-        res.status(401).json({ error: 'invalid signature' });
-        return;
-      }
+    if (!signatureIsValid(raw, Array.isArray(header) ? header[0] : header, options.secret)) {
+      res.status(401).json({ error: 'invalid signature' });
+      return;
+    }
 
-      const event = JSON.parse(raw.toString('utf8')) as {
-        event: string;
-        data: {
-          id: number;
-          status: string;
-          amount: number;
-          reference: string;
-        };
+    const event = JSON.parse(raw.toString('utf8')) as {
+      event: string;
+      data: {
+        id: number;
+        status: string;
+        amount: number;
+        reference: string;
       };
-      const data = event.data;
-      const current = order(data.reference);
+    };
+    const data = event.data;
+    const current = order(data.reference);
 
-      // Idempotency: one transaction is applied once.
-      if (seen.has(String(data.id))) {
-        res.json({ received: true, duplicate: true });
-        return;
-      }
-      seen.add(String(data.id));
+    // Idempotency: one transaction is applied once.
+    if (seen.has(String(data.id))) {
+      res.json({ received: true, duplicate: true });
+      return;
+    }
+    seen.add(String(data.id));
 
-      if (event.event !== 'charge.success') {
-        res.json({ received: true });
-        return;
-      }
+    if (event.event !== 'charge.success') {
+      res.json({ received: true });
+      return;
+    }
 
-      if (data.amount !== options.expectedAmount) {
-        res.json({ received: true, credited: false, reason: 'amount mismatch' });
-        return;
-      }
+    if (data.amount !== options.expectedAmount) {
+      res.json({ received: true, credited: false, reason: 'amount mismatch' });
+      return;
+    }
 
-      const confirmed = await options.confirm(data.reference);
-      if (!confirmed) {
-        res.status(409).json({ error: 'transaction not confirmed by the provider' });
-        return;
-      }
+    const confirmed = await options.confirm(data.reference);
+    if (!confirmed) {
+      res.status(409).json({ error: 'transaction not confirmed by the provider' });
+      return;
+    }
 
-      if (current.status !== 'paid') {
-        current.status = 'paid';
-        current.creditCount = 1;
-      }
+    if (current.status !== 'paid') {
+      current.status = 'paid';
+      current.creditCount = 1;
+    }
 
-      res.json({ received: true, credited: true });
-    },
-  );
+    res.json({ received: true, credited: true });
+  });
 
   return app;
 }
 
-export async function startFixedPaystackServer(
-  options: Options,
-  port = 0,
-): Promise<Running> {
+export async function startFixedPaystackServer(options: Options, port = 0): Promise<Running> {
   const server: Server = createServer(createFixedPaystackApp(options));
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', () => resolve()));
   const actual = (server.address() as AddressInfo).port;
@@ -158,17 +151,14 @@ export async function startFixedPaystackServer(
 }
 
 const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const port = Number(process.env.PORT ?? 3000);
   const secret = process.env.PAYSTACK_SECRET_KEY ?? 'sk_test_demo';
   const expectedAmount = Number(process.env.EXPECTED_AMOUNT ?? 500000);
   const confirm =
-    process.env.PAYSTACK_SECRET_KEY === undefined
-      ? async () => true
-      : confirmWithPaystack;
+    process.env.PAYSTACK_SECRET_KEY === undefined ? async () => true : confirmWithPaystack;
 
   await startFixedPaystackServer({ secret, expectedAmount, confirm }, port);
   console.log(`fixed paystack example on http://127.0.0.1:${port}`);

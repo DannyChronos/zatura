@@ -11,10 +11,7 @@ export const declined: Scenario = {
       return skipped(`${context.adapter.name} does not notify declined payments`);
     }
 
-    const attempt = await deliver(
-      context,
-      build(context, makeEvent(context, 'declined')),
-    );
+    const attempt = await deliver(context, build(context, makeEvent(context, 'declined')));
 
     if (!is2xx(attempt.status)) {
       return failed(`expected a 2xx status, got ${attempt.status}`);

@@ -20,9 +20,7 @@ export const concurrentDuplicate: Scenario = {
 
     const outcome = await probeState(context);
     if (outcome.kind === 'absent') {
-      return unverified(
-        `${attempts.length} parallel deliveries, but the probe is not configured`,
-      );
+      return unverified(`${attempts.length} parallel deliveries, but the probe is not configured`);
     }
     if (outcome.kind === 'error') {
       return unverified(

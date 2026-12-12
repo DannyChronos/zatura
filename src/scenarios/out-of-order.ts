@@ -40,9 +40,7 @@ export const outOfOrder: Scenario = {
       (olderDecline.status >= 400 && olderDecline.status <= 499);
 
     if (!acceptable) {
-      return failed(
-        `expected 2xx or 4xx for the older decline, got ${olderDecline.status}`,
-      );
+      return failed(`expected 2xx or 4xx for the older decline, got ${olderDecline.status}`);
     }
 
     const outcome = await probeState(context);

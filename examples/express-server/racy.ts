@@ -40,10 +40,7 @@ function signatureIsValid(raw: Buffer, header: string | undefined, secret: strin
   if (match === null) return false;
 
   const timestamp = Number(match[1]);
-  const expected = createHmac('sha256', secret)
-    .update(`${timestamp}.`)
-    .update(raw)
-    .digest();
+  const expected = createHmac('sha256', secret).update(`${timestamp}.`).update(raw).digest();
   const provided = Buffer.from(match[2] ?? '', 'hex');
 
   if (provided.length !== expected.length) return false;
@@ -74,51 +71,47 @@ export function createRacyApp(options: Options): Express {
     res.json(order(req.params.reference));
   });
 
-  app.post(
-    '/webhooks/fedapay',
-    express.raw({ type: 'application/json' }),
-    async (req, res) => {
-      const raw = req.body as Buffer;
-      const header = req.headers['x-fedapay-signature'];
+  app.post('/webhooks/fedapay', express.raw({ type: 'application/json' }), async (req, res) => {
+    const raw = req.body as Buffer;
+    const header = req.headers['x-fedapay-signature'];
 
-      if (!Buffer.isBuffer(raw)) {
-        res.status(415).json({ error: 'expected application/json' });
-        return;
-      }
+    if (!Buffer.isBuffer(raw)) {
+      res.status(415).json({ error: 'expected application/json' });
+      return;
+    }
 
-      if (!signatureIsValid(raw, Array.isArray(header) ? header[0] : header, options.secret)) {
-        res.status(401).json({ error: 'invalid signature' });
-        return;
-      }
+    if (!signatureIsValid(raw, Array.isArray(header) ? header[0] : header, options.secret)) {
+      res.status(401).json({ error: 'invalid signature' });
+      return;
+    }
 
-      const event = JSON.parse(raw.toString('utf8')) as {
-        name: string;
-        entity: {
-          id: number;
-          status: string;
-          amount: number;
-          merchant_reference: string;
-        };
+    const event = JSON.parse(raw.toString('utf8')) as {
+      name: string;
+      entity: {
+        id: number;
+        status: string;
+        amount: number;
+        merchant_reference: string;
       };
-      const entity = event.entity;
-      const current = order(entity.merchant_reference);
+    };
+    const entity = event.entity;
+    const current = order(entity.merchant_reference);
 
-      const isCredit =
-        event.name === 'transaction.approved' &&
-        entity.status === 'approved' &&
-        entity.amount === options.expectedAmount;
+    const isCredit =
+      event.name === 'transaction.approved' &&
+      entity.status === 'approved' &&
+      entity.amount === options.expectedAmount;
 
-      // Read, check, ... then a database round trip, then write. Two parallel
-      // deliveries both pass the check before either writes.
-      if (isCredit && current.status !== 'paid') {
-        await delay(WRITE_DELAY_MS);
-        current.creditCount += 1;
-        current.status = 'paid';
-      }
+    // Read, check, ... then a database round trip, then write. Two parallel
+    // deliveries both pass the check before either writes.
+    if (isCredit && current.status !== 'paid') {
+      await delay(WRITE_DELAY_MS);
+      current.creditCount += 1;
+      current.status = 'paid';
+    }
 
-      res.json({ received: true });
-    },
-  );
+    res.json({ received: true });
+  });
 
   return app;
 }
@@ -136,8 +129,7 @@ export async function startRacyServer(options: Options, port = 0): Promise<Runni
 }
 
 const isMain =
-  process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isMain) {
   const port = Number(process.env.PORT ?? 3000);

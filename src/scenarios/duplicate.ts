@@ -30,7 +30,9 @@ export const duplicate: Scenario = {
       return unverified(`webhooks accepted (3x 2xx), but the probe failed: ${outcome.message}`);
     }
     if (outcome.state.creditCount !== 1) {
-      return failed(`expected exactly 1 credit after 3 deliveries, got ${outcome.state.creditCount}`);
+      return failed(
+        `expected exactly 1 credit after 3 deliveries, got ${outcome.state.creditCount}`,
+      );
     }
 
     return passed('3 deliveries, 1 credit');

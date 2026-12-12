@@ -22,13 +22,17 @@ export const amountMismatch: Scenario = {
 
     const outcome = await probeState(context);
     if (outcome.kind === 'absent') {
-      return unverified(`delivered with amount ${short} instead of ${context.amount}, but the probe is not configured`);
+      return unverified(
+        `delivered with amount ${short} instead of ${context.amount}, but the probe is not configured`,
+      );
     }
     if (outcome.kind === 'error') {
       return unverified(`delivered with amount ${short}, but the probe failed: ${outcome.message}`);
     }
     if (outcome.state.creditCount !== 0) {
-      return failed(`order was credited ${outcome.state.creditCount} time(s) for ${short} instead of ${context.amount}`);
+      return failed(
+        `order was credited ${outcome.state.creditCount} time(s) for ${short} instead of ${context.amount}`,
+      );
     }
     if (outcome.state.status === 'paid') {
       return failed('order is marked paid despite the lower amount');

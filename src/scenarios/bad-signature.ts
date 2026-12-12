@@ -13,7 +13,8 @@ export const badSignature: Scenario = {
     const forged = {
       headers: {
         ...request.headers,
-        [context.adapter.signatureHeader]: `t=${Math.floor(context.clock.now().getTime() / 1000)},s=${'0'.repeat(64)}`,
+        [context.adapter.signatureHeader]:
+          `t=${Math.floor(context.clock.now().getTime() / 1000)},s=${'0'.repeat(64)}`,
       },
       body: request.body,
     };
@@ -32,7 +33,9 @@ export const badSignature: Scenario = {
       return unverified(`rejected (${attempt.status}), but the probe failed: ${outcome.message}`);
     }
     if (outcome.state.creditCount !== 0) {
-      return failed(`forged signature was rejected but ${outcome.state.creditCount} credit(s) applied`);
+      return failed(
+        `forged signature was rejected but ${outcome.state.creditCount} credit(s) applied`,
+      );
     }
 
     return passed(`rejected with ${attempt.status}, 0 credit`);

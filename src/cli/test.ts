@@ -24,10 +24,7 @@ export interface TestOptions {
   readonly concurrency?: number;
 }
 
-export async function runTest(
-  options: TestOptions,
-  deps: Deps = assemble(),
-): Promise<number> {
+export async function runTest(options: TestOptions, deps: Deps = assemble()): Promise<number> {
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),

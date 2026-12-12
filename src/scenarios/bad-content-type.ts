@@ -18,9 +18,7 @@ export const badContentType: Scenario = {
     const attempt = await deliver(context, wrongType);
 
     if (attempt.status >= 500) {
-      return failed(
-        `the server crashed (${attempt.status}) on a wrong content type`,
-      );
+      return failed(`the server crashed (${attempt.status}) on a wrong content type`);
     }
 
     const outcome = await probeState(context);

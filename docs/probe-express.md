@@ -74,6 +74,18 @@ zatura replaces `{reference}` with the order reference it generated. Without a
 probe, every state check is reported as `unverified` and `zatura test` exits
 with 2 — never with a green report.
 
+## Transport details
+
+- zatura never follows redirects. A `3xx` answer is reported as-is, and the
+  scenarios that expect a 2xx treat it as a failure.
+- The preflight only checks reachability: any HTTP answer, including `404` or
+  `405`, proves the server is up. Only a transport error (connection refused,
+  timeout) produces exit code 2.
+- The probe must answer a **2xx** whose JSON body matches
+  `{ "status": string, "creditCount": number }`. A non-2xx, a non-JSON body or a
+  missing field makes the scenario `unverified`, never `passed`.
+- The probe request is a plain `GET`, with the same timeout as the webhooks.
+
 ## Security
 
 The route returns order state without authentication. Three rules:

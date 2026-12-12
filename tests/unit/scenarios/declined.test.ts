@@ -33,9 +33,7 @@ describe('declined scenario', () => {
     adapter.statuses = ['approved'];
     const sender = new FakeSender();
 
-    const result = await declined.run(
-      fakeContext({ probe: probe('pending', 0), sender, adapter }),
-    );
+    const result = await declined.run(fakeContext({ probe: probe('pending', 0), sender, adapter }));
 
     expect(result.verdict).toBe('skipped');
     expect(sender.sent).toHaveLength(0);

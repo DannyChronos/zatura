@@ -35,7 +35,7 @@ export function assemble(): Deps {
   registry.addProvider(fedapay);
   registry.addProvider(paystack);
   registry.addScenario(success);
-    // Order matters: `success` first gives the clearest first failure.
+  // Order matters: `success` first gives the clearest first failure.
   registry.addScenario(declined);
   registry.addScenario(duplicate);
   registry.addScenario(concurrentDuplicate);

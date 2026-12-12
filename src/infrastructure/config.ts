@@ -8,7 +8,10 @@ export class ConfigError extends Error {}
 const fileSchema = z.object({
   provider: z.string().min(1).default('fedapay'),
   target: z.url().optional(),
-  currency: z.string().regex(/^[A-Z]{3}$/).default('XOF'),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .default('XOF'),
   secretEnv: z.string().min(1).default('ZATURA_SECRET'),
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
   lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
@@ -107,9 +110,7 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code !== 'ENOENT') {
-      throw new ConfigError(
-        `cannot read ${configPath}: ${(error as Error).message}`,
-      );
+      throw new ConfigError(`cannot read ${configPath}: ${(error as Error).message}`);
     }
   }
 
@@ -120,10 +121,8 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     target: options.target ?? env.ZATURA_TARGET ?? file.target,
     currency: options.currency ?? env.ZATURA_CURRENCY ?? file.currency,
     secretEnv: env.ZATURA_SECRET_ENV ?? file.secretEnv,
-    timeoutMs:
-      options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
-    lateDelayMs:
-      options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
+    timeoutMs: options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
+    lateDelayMs: options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
     probe: env.ZATURA_PROBE ?? file.probe,
     concurrency: options.concurrency ?? envInt(env, 'ZATURA_CONCURRENCY') ?? file.concurrency,
   };

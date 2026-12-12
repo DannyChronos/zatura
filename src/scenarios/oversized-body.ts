@@ -16,9 +16,7 @@ export const oversizedBody: Scenario = {
     const attempt = await deliver(context, build(context, event));
 
     if (attempt.status >= 500) {
-      return failed(
-        `the server crashed (${attempt.status}) on a ${PADDING} byte payload`,
-      );
+      return failed(`the server crashed (${attempt.status}) on a ${PADDING} byte payload`);
     }
 
     // No probe here: a body limit may reject the request before it is parsed,

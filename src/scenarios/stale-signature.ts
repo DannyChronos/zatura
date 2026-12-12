@@ -33,7 +33,9 @@ export const staleSignature: Scenario = {
       return unverified(`rejected (${attempt.status}), but the probe failed: ${outcome.message}`);
     }
     if (outcome.state.creditCount !== 0) {
-      return failed(`stale signature was rejected but ${outcome.state.creditCount} credit(s) applied`);
+      return failed(
+        `stale signature was rejected but ${outcome.state.creditCount} credit(s) applied`,
+      );
     }
 
     return passed(`rejected with ${attempt.status}, 0 credit`);

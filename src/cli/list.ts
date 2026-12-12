@@ -21,9 +21,7 @@ export function runList(deps: Deps): number {
 }
 
 export function createListCommand(deps: Deps): Command {
-  return new Command('list')
-    .description('List providers, events and scenarios')
-    .action(() => {
-      process.exitCode = runList(deps);
-    });
+  return new Command('list').description('List providers, events and scenarios').action(() => {
+    process.exitCode = runList(deps);
+  });
 }

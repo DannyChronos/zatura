@@ -19,10 +19,7 @@ export interface SendOptions {
   readonly env?: NodeJS.ProcessEnv;
 }
 
-export async function runSend(
-  options: SendOptions,
-  deps: Deps = assemble(),
-): Promise<number> {
+export async function runSend(options: SendOptions, deps: Deps = assemble()): Promise<number> {
   try {
     const settings = loadSettings({
       ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
@@ -60,11 +57,7 @@ export async function runSend(
     });
 
     const request = adapter.build(event, settings.secret, deps.clock.now());
-    const result = await deps.sender.send(
-      settings.target,
-      request,
-      settings.timeoutMs,
-    );
+    const result = await deps.sender.send(settings.target, request, settings.timeoutMs);
 
     if (options.json) {
       deps.log(
@@ -76,9 +69,7 @@ export async function runSend(
         }),
       );
     } else {
-      deps.log(
-        `POST ${settings.target} -> ${result.status} (${result.durationMs} ms)`,
-      );
+      deps.log(`POST ${settings.target} -> ${result.status} (${result.durationMs} ms)`);
     }
 
     return result.status >= 200 && result.status <= 299 ? 0 : 1;

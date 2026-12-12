@@ -65,6 +65,18 @@ The end-to-end suite asserts both directions: the fixed server passes all eight
 scenarios, the vulnerable one fails at least four. If you change a scenario,
 that ratio is the thing to watch.
 
+## Formatting
+
+Prettier owns the layout; ESLint only reports what Prettier does not cover.
+CI runs `npm run format:check`, so run the same command before pushing:
+
+```bash
+npm run format:check   # what CI runs
+npm run format         # rewrites the files
+```
+
+Markdown is excluded on purpose: prose is reviewed, not machine-wrapped.
+
 ## Commits and branches
 
 Conventional commits, one commit per roadmap step:

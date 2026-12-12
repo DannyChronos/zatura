@@ -5,8 +5,7 @@ import { fakeContext } from '../../fakes/context.js';
 import { FakeProbe } from '../../fakes/probe.js';
 import { FakeSender } from '../../fakes/sender.js';
 
-const probe = (creditCount: number) =>
-  new FakeProbe({ order_42: { status: 'paid', creditCount } });
+const probe = (creditCount: number) => new FakeProbe({ order_42: { status: 'paid', creditCount } });
 
 describe('concurrent-duplicate scenario', () => {
   it('sends N identical requests in parallel and passes with one credit', async () => {
@@ -23,9 +22,7 @@ describe('concurrent-duplicate scenario', () => {
   });
 
   it('fails when the order is credited more than once', async () => {
-    const result = await concurrentDuplicate.run(
-      fakeContext({ probe: probe(2), concurrency: 10 }),
-    );
+    const result = await concurrentDuplicate.run(fakeContext({ probe: probe(2), concurrency: 10 }));
 
     expect(result.verdict).toBe('failed');
     expect(result.reason).toContain('2');
@@ -48,9 +45,7 @@ describe('concurrent-duplicate scenario', () => {
   });
 
   it('stays unverified without a probe', async () => {
-    const result = await concurrentDuplicate.run(
-      fakeContext({ probe: null, concurrency: 10 }),
-    );
+    const result = await concurrentDuplicate.run(fakeContext({ probe: null, concurrency: 10 }));
 
     expect(result.verdict).toBe('unverified');
   });

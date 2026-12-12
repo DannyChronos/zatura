@@ -14,9 +14,7 @@ export const malformedBody: Scenario = {
     const attempt = await deliver(context, truncated);
 
     if (attempt.status >= 500) {
-      return failed(
-        `the server crashed (${attempt.status}) instead of rejecting a truncated body`,
-      );
+      return failed(`the server crashed (${attempt.status}) instead of rejecting a truncated body`);
     }
 
     const outcome = await probeState(context);

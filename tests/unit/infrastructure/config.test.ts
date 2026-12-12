@@ -4,7 +4,11 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { assertAllowedTarget, ConfigError, loadSettings } from '../../../src/infrastructure/config.js';
+import {
+  assertAllowedTarget,
+  ConfigError,
+  loadSettings,
+} from '../../../src/infrastructure/config.js';
 
 const SECRET = { ZATURA_SECRET: 'wh_test' } as NodeJS.ProcessEnv;
 
@@ -53,9 +57,7 @@ describe('loadSettings', () => {
     expect(
       loadSettings({ cwd: dir, env: { ...SECRET, ZATURA_PROVIDER: 'paystack' } }).provider,
     ).toBe('paystack');
-    expect(loadSettings({ cwd: dir, provider: 'paystack', env: SECRET }).provider).toBe(
-      'paystack',
-    );
+    expect(loadSettings({ cwd: dir, provider: 'paystack', env: SECRET }).provider).toBe('paystack');
   });
 
   it('fails when the target is missing', () => {
@@ -66,7 +68,10 @@ describe('loadSettings', () => {
 
   it('fails when the secret variable is empty', () => {
     const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
-    writeFileSync(join(dir, 'zatura.config.json'), JSON.stringify({ target: 'http://localhost:3000/h' }));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({ target: 'http://localhost:3000/h' }),
+    );
 
     expect(() => loadSettings({ cwd: dir, env: {} })).toThrow(/ZATURA_SECRET is not set/);
   });
@@ -98,12 +103,17 @@ describe('assertAllowedTarget', () => {
   it('refuses a non-http protocol', () => {
     expect(() => assertAllowedTarget('ftp://localhost/h', true)).toThrow(/protocol/);
   });
-  
+
   it('defaults the currency to XOF and lets the environment override it', () => {
     const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
-    writeFileSync(join(dir, 'zatura.config.json'), JSON.stringify({ target: 'http://localhost:3000/h' }));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({ target: 'http://localhost:3000/h' }),
+    );
 
     expect(loadSettings({ cwd: dir, env: SECRET }).currency).toBe('XOF');
-    expect(loadSettings({ cwd: dir, env: { ...SECRET, ZATURA_CURRENCY: 'NGN' } }).currency).toBe('NGN');
+    expect(loadSettings({ cwd: dir, env: { ...SECRET, ZATURA_CURRENCY: 'NGN' } }).currency).toBe(
+      'NGN',
+    );
   });
 });

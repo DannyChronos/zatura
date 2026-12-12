@@ -71,9 +71,7 @@ describe.each(adapters)('$name adapter conformance', (adapter) => {
   });
 
   it('rejects a currency it did not declare', () => {
-    expect(() => adapter.build(event({ currency: 'JPY' }), 'secret', SIGNED_AT)).toThrow(
-      TypeError,
-    );
+    expect(() => adapter.build(event({ currency: 'JPY' }), 'secret', SIGNED_AT)).toThrow(TypeError);
   });
 
   it('produces JSON that can be parsed again', () => {

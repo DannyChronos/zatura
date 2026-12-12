@@ -78,7 +78,7 @@ describe('zatura test against the example servers', () => {
     expect(code).toBe(0);
     expect(report.verdict).toBe('passed');
     expect(report.scenarios.every((scenario) => scenario.verdict === 'passed')).toBe(true);
-    expect(report.scenarios).toHaveLength(15); 
+    expect(report.scenarios).toHaveLength(15);
   });
 
   it('fails at least four scenarios on the vulnerable server', async () => {
@@ -92,12 +92,7 @@ describe('zatura test against the example servers', () => {
     expect(report.verdict).toBe('failed');
     expect(failed.length).toBeGreaterThanOrEqual(4);
     expect(failed).toEqual(
-      expect.arrayContaining([
-        'duplicate',
-        'bad-signature',
-        'stale-signature',
-        'amount-mismatch',
-      ]),
+      expect.arrayContaining(['duplicate', 'bad-signature', 'stale-signature', 'amount-mismatch']),
     );
   });
 

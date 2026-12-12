@@ -9,10 +9,7 @@ export const late: Scenario = {
   async run(context) {
     await context.clock.sleep(context.lateDelayMs);
 
-    const attempt = await deliver(
-      context,
-      build(context, makeEvent(context, 'approved')),
-    );
+    const attempt = await deliver(context, build(context, makeEvent(context, 'approved')));
 
     if (!is2xx(attempt.status)) {
       return failed(`expected a 2xx status after ${context.lateDelayMs} ms, got ${attempt.status}`);
@@ -23,7 +20,9 @@ export const late: Scenario = {
       return unverified('payment accepted after the delay, but the probe is not configured');
     }
     if (outcome.kind === 'error') {
-      return unverified(`payment accepted after the delay, but the probe failed: ${outcome.message}`);
+      return unverified(
+        `payment accepted after the delay, but the probe failed: ${outcome.message}`,
+      );
     }
     if (outcome.state.creditCount !== 1) {
       return failed(`late payment was lost: ${outcome.state.creditCount} credit(s)`);

@@ -7,10 +7,7 @@ const payloadSchema = z.object({
   creditCount: z.number().int().min(0),
 });
 
-export function createHttpProbe(
-  urlTemplate: string,
-  timeoutMs: number,
-): StateProbe {
+export function createHttpProbe(urlTemplate: string, timeoutMs: number): StateProbe {
   return {
     async read(reference: string): Promise<ProbeState> {
       const url = urlTemplate.replaceAll('{reference}', encodeURIComponent(reference));

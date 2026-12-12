@@ -24,11 +24,5 @@ export function formatConsole(input: ReportInput): string {
     `${input.report.verdict.toUpperCase()} in ${input.report.durationMs} ms ` +
     `(${input.report.runs.length} scenarios)`;
 
-  return [
-    `zatura — ${input.provider} -> ${input.target}`,
-    '',
-    ...lines,
-    '',
-    summary,
-  ].join('\n');
+  return [`zatura — ${input.provider} -> ${input.target}`, '', ...lines, '', summary].join('\n');
 }

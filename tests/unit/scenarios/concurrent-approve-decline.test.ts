@@ -22,26 +22,20 @@ describe('concurrent-approve-decline scenario', () => {
   });
 
   it('accepts the decline winning, as long as nothing is credited', async () => {
-    const result = await concurrentApproveDecline.run(
-      fakeContext({ probe: probe('failed', 0) }),
-    );
+    const result = await concurrentApproveDecline.run(fakeContext({ probe: probe('failed', 0) }));
 
     expect(result.verdict).toBe('passed');
   });
 
   it('fails on a double credit', async () => {
-    const result = await concurrentApproveDecline.run(
-      fakeContext({ probe: probe('paid', 2) }),
-    );
+    const result = await concurrentApproveDecline.run(fakeContext({ probe: probe('paid', 2) }));
 
     expect(result.verdict).toBe('failed');
     expect(result.reason).toContain('2');
   });
 
   it('fails when the order is paid but nothing was credited', async () => {
-    const result = await concurrentApproveDecline.run(
-      fakeContext({ probe: probe('paid', 0) }),
-    );
+    const result = await concurrentApproveDecline.run(fakeContext({ probe: probe('paid', 0) }));
 
     expect(result.verdict).toBe('failed');
   });

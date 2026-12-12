@@ -13,11 +13,7 @@ export class FakeSender implements HttpSender {
   readonly sent: SentRequest[] = [];
   behaviour: SenderBehaviour = () => ({ status: 200, durationMs: 1 });
 
-  async send(
-    url: string,
-    request: WebhookRequest,
-    timeoutMs: number,
-  ): Promise<SendResult> {
+  async send(url: string, request: WebhookRequest, timeoutMs: number): Promise<SendResult> {
     const sent: SentRequest = { url, request, timeoutMs };
     this.sent.push(sent);
     return this.behaviour(sent);

@@ -18,11 +18,7 @@ export const success: Scenario = {
     });
 
     const request = context.adapter.build(event, context.secret, context.clock.now());
-    const response = await context.sender.send(
-      context.target,
-      request,
-      context.timeoutMs,
-    );
+    const response = await context.sender.send(context.target, request, context.timeoutMs);
 
     if (response.status < 200 || response.status > 299) {
       return failed(`expected a 2xx status, got ${response.status}`);
