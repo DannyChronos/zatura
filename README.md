@@ -25,6 +25,7 @@ PASSED in 557 ms (8 scenarios)
 > **Only run zatura against systems you own.** Its whole purpose is to send
 > adversarial traffic. Using it against someone else's server is abuse.
 > The target defaults to localhost; anything else requires `--allow-remote`.
+> How to report a vulnerability: [`SECURITY.md`](SECURITY.md).
 
 ## Install
 
