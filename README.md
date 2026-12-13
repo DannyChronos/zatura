@@ -48,7 +48,28 @@ from a zero-change smoke test to a full report on your own project.
 npm install --save-dev zatura
 ```
 
-Node.js 20 or 22, ESM only. Providers: **FedaPay** and **Paystack**.
+Node.js 20 or 22, ESM only.
+
+## Providers
+
+| Provider | Signature header | Signed payload | Events | Statuses notified | Currencies |
+| --- | --- | --- | --- | --- | --- |
+| **FedaPay** | `X-FEDAPAY-SIGNATURE` | `HMAC-SHA256("t.body")`, 300 s replay window | `transaction.approved`, `transaction.declined`, `transaction.canceled` | approved, declined, canceled | XOF |
+| **Paystack** | `X-Paystack-Signature` (legacy) | `HMAC-SHA512(body)`, no timestamp | `charge.success` | approved only | NGN, GHS, ZAR, KES, USD, XOF |
+
+What those columns mean in practice, measured against the real sandboxes:
+
+- **FedaPay runs all 15 scenarios.**
+- **Paystack runs 11 and reports 4 as `skipped`**: `declined`, `out-of-order`
+  and `concurrent-approve-decline` because Paystack does not notify card
+  declines, and `stale-signature` because the legacy header carries no
+  timestamp. The reasons are printed in the report, never hidden.
+
+Adding a third provider is one folder plus an entry in
+[`tests/contract/conformance.test.ts`](https://github.com/DannyChronos/zatura/blob/main/tests/contract/conformance.test.ts):
+see [docs/adding-a-provider.md](https://github.com/DannyChronos/zatura/blob/main/docs/adding-a-provider.md).
+CinetPay is next, pending a test account. Refunds (`refunded`) are not
+implemented yet.
 
 ## Quick start
 
