@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import express from 'express';
 import type { Express } from 'express';
 
+import { clientErrorHandler } from './errors.js';
 import { createProbeRouter } from './probe.js';
 
 const TOLERANCE_SECONDS = 300;
@@ -150,6 +151,10 @@ export function createFixedApp(options: Options): Express {
 
     res.json({ received: true, credited: true });
   });
+
+  // Client errors raised by the body parser (413 too large, 400 bad body) are
+  // answered with their own status and stay silent: only real faults are logged.
+  app.use(clientErrorHandler);
 
   return app;
 }
