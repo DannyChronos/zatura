@@ -8,6 +8,8 @@ export const staleSignature: Scenario = {
   id: 'stale-signature',
   description: 'A validly signed event dated one hour ago is rejected.',
 
+  settlement: (context) => ({ status: 'unpaid', amount: context.amount }),
+
   async run(context) {
     // The provider signs the body without a timestamp: a one-hour-old event is
     // still valid, so this scenario cannot be tested at all.

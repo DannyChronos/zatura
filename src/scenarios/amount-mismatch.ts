@@ -4,12 +4,16 @@ import { build, deliver, makeEvent, probeState } from './support.js';
 
 const SHORTFALL = 1000;
 
+const shortAmount = (amount: number): number => Math.max(1, amount - SHORTFALL);
+
 export const amountMismatch: Scenario = {
   id: 'amount-mismatch',
   description: 'A correctly signed event with a lower amount credits nothing.',
 
+  settlement: (context) => ({ status: 'paid', amount: shortAmount(context.amount) }),
+
   async run(context) {
-    const short = Math.max(1, context.amount - SHORTFALL);
+    const short = shortAmount(context.amount);
 
     const attempt = await deliver(
       context,

@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Required for npm provenance: the workflow signs the package with this
+  # repository's identity, and npm records where it was built.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+      - run: npm run check
+
+      # Trusted publishing (OIDC): no NPM_TOKEN needed once the package is
+      # configured on npmjs.com for this repository and workflow.
+      # Otherwise, add NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} below.
+      - run: npm publish --provenance --access public

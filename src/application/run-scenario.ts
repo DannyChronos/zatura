@@ -1,6 +1,7 @@
 import type { ScenarioResult } from '../domain/result.js';
-import { failed } from '../domain/result.js';
+import { failed, unverified } from '../domain/result.js';
 import type { Scenario, ScenarioContext } from '../domain/scenario.js';
+import { prepareOrder } from '../domain/setup.js';
 
 export interface ScenarioRun {
   readonly scenarioId: string;
@@ -20,7 +21,15 @@ export async function runScenario(
 
   let result: ScenarioResult;
   try {
-    result = await scenario.run(context);
+    const setupError = await prepareOrder(
+      context,
+      context.reference,
+      scenario.settlement?.(context),
+    );
+    result =
+      setupError === null
+        ? await scenario.run(context)
+        : unverified(`order setup failed, scenario not run: ${setupError}`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     result = failed(`scenario crashed: ${message}`);

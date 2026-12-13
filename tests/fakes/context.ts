@@ -1,14 +1,14 @@
 import type { ScenarioContext } from '../../src/domain/scenario.js';
 import { FakeAdapter } from './adapter.js';
+import type { OrderSetup, StateProbe } from '../../src/domain/ports.js';
 import { FakeClock } from './clock.js';
 import { FakeIds } from './ids.js';
-import { FakeProbe } from './probe.js';
 import { FakeSender } from './sender.js';
 
 export interface ContextOptions {
   readonly reference?: string;
   readonly amount?: number;
-  readonly probe?: FakeProbe | null;
+  readonly probe?: StateProbe | null;
   readonly sender?: FakeSender;
   readonly adapter?: FakeAdapter;
   readonly clock?: FakeClock;
@@ -16,6 +16,9 @@ export interface ContextOptions {
   readonly lateDelayMs?: number;
   readonly currency?: string;
   readonly concurrency?: number;
+  readonly probeWaitMs?: number;
+  readonly probePollMs?: number;
+  readonly setup?: OrderSetup | null;
 }
 
 export function fakeContext(options: ContextOptions = {}): ScenarioContext {
@@ -33,5 +36,8 @@ export function fakeContext(options: ContextOptions = {}): ScenarioContext {
     probe: options.probe ?? null,
     lateDelayMs: options.lateDelayMs ?? 30_000,
     concurrency: options.concurrency ?? 10,
+    probeWaitMs: options.probeWaitMs ?? 0,
+    probePollMs: options.probePollMs ?? 100,
+    setup: options.setup ?? null,
   };
 }

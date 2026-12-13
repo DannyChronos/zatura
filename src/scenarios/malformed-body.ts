@@ -6,6 +6,8 @@ export const malformedBody: Scenario = {
   id: 'malformed-body',
   description: 'A truncated JSON body is rejected without crashing the server.',
 
+  settlement: (context) => ({ status: 'unpaid', amount: context.amount }),
+
   async run(context) {
     const request = build(context, makeEvent(context, 'approved'));
     // The signature cannot match any more: this is deliberately unparseable.

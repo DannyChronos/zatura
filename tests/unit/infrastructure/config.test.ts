@@ -116,4 +116,61 @@ describe('assertAllowedTarget', () => {
       'NGN',
     );
   });
+
+  it('reads the probe wait, poll delay and setup url', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({
+        target: 'http://localhost:3000/hook',
+        probeWaitMs: 3000,
+        probePollMs: 200,
+        setup: 'http://localhost:3000/dev/prepare',
+      }),
+    );
+
+    const settings = loadSettings({ cwd: dir, env: SECRET });
+
+    expect(settings.probeWaitMs).toBe(3000);
+    expect(settings.probePollMs).toBe(200);
+    expect(settings.setup).toBe('http://localhost:3000/dev/prepare');
+  });
+
+  it('defaults to a single probe read and no setup', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({ target: 'http://localhost:3000/hook' }),
+    );
+
+    const settings = loadSettings({ cwd: dir, env: SECRET });
+
+    expect(settings.probeWaitMs).toBe(0);
+    expect(settings.setup).toBeNull();
+  });
+
+  it('lets the CLI option override the probe wait', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({ target: 'http://localhost:3000/hook', probeWaitMs: 100 }),
+    );
+
+    const settings = loadSettings({ cwd: dir, env: SECRET, probeWaitMs: 2500 });
+
+    expect(settings.probeWaitMs).toBe(2500);
+  });
+
+  it('refuses a remote setup url without --allow-remote', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zatura-'));
+    writeFileSync(
+      join(dir, 'zatura.config.json'),
+      JSON.stringify({
+        target: 'http://localhost:3000/hook',
+        setup: 'https://example.com/prepare',
+      }),
+    );
+
+    expect(() => loadSettings({ cwd: dir, env: SECRET })).toThrow(ConfigError);
+  });
 });
