@@ -1,26 +1,41 @@
 # zatura
 
-Simulate signed payment webhooks and prove your server handles them safely.
+Your server answers `200 OK` to a payment. Did it credit the order **once**?
 
-zatura sends fake but correctly signed notifications to a server **you own**, then
-checks what the server actually did: verify the signature, credit the order once,
-reject forged and stale events, and never lose a late payment.
+zatura sends your payment webhook signed notifications that are duplicated,
+forged, late, simultaneous or malformed, then reads your application's state to
+prove what happened. If your code gets fooled, you find out before production.
+
+It plays the payment provider (FedaPay and Paystack today) against a server
+**you own**, and checks what the server actually did: verify the signature,
+credit the order once, reject forged and stale events, refuse a wrong amount,
+and never lose a late payment.
 
 ```console
-$ npx zatura test --target http://localhost:3000/webhooks/fedapay
+$ npx zatura test
 zatura — fedapay -> http://localhost:3000/webhooks/fedapay
 
-PASS  success             15 ms  2xx in 10 ms, order paid, 1 credit
-PASS  declined             6 ms  2xx in 3 ms, order left unpaid
-PASS  duplicate           11 ms  3 deliveries, 1 credit
+PASS  success              3 ms  2xx in 2 ms, order paid, 1 credit
+PASS  declined             3 ms  2xx in 1 ms, order left unpaid
+PASS  duplicate            4 ms  3 deliveries, 1 credit
+PASS  concurrent-duplicate    13 ms  10 parallel deliveries, 1 credit
+PASS  concurrent-approve-decline     8 ms  3 rounds, 1 credit, status "paid"
+PASS  concurrent-multi-orders    17 ms  10 orders in parallel, 1 credit each
+PASS  retry-after-5xx      6 ms  first 200, retry 200, 1 credit
+PASS  malformed-body       4 ms  answered 401, 0 credit
+PASS  bad-content-type     4 ms  rejected with 415, 0 credit
+PASS  oversized-body       6 ms  answered 413 to a 200000 byte payload, no crash
 PASS  bad-signature        5 ms  rejected with 401, 0 credit
-PASS  stale-signature      8 ms  rejected with 401, 0 credit
-PASS  late               504 ms  paid after 500 ms, 1 credit
-PASS  out-of-order         5 ms  approval survived the late older decline
+PASS  stale-signature      3 ms  rejected with 401, 0 credit
+PASS  late                 4 ms  paid after 0 ms, 1 credit
+PASS  out-of-order         3 ms  approval survived the late older decline
 PASS  amount-mismatch      3 ms  lower amount 4000 refused, 0 credit
 
-PASSED in 557 ms (8 scenarios)
+PASSED in 86 ms (15 scenarios)
 ```
+
+New to zatura? Start with [`docs/integrating.md`](docs/integrating.md): it goes
+from a zero-change smoke test to a full report on your own project.
 
 > **Only run zatura against systems you own.** Its whole purpose is to send
 > adversarial traffic. Using it against someone else's server is abuse.
@@ -84,6 +99,8 @@ status is accepted as "reachable", but the body must match that shape.
 Without a probe, state checks are reported as `unverified`, never as `passed`,
 and `zatura test` exits with `2`.
 
+See [`docs/integrating.md`](docs/integrating.md) for the full walkthrough.
+
 Ready-to-copy probes: [`docs/probe-express.md`](docs/probe-express.md) and
 [`docs/probe-nestjs.md`](docs/probe-nestjs.md).
 
@@ -115,6 +132,37 @@ PASSED in 121 ms (15 scenarios)
 ```
 
 `npm run demo` reproduces both reports, in that order, on your machine.
+
+### Servers that credit later, or only know existing orders
+
+Many real applications answer the webhook first and credit from a queue a
+moment later, and only credit an order that already exists. Two options cover
+both cases.
+
+**`probeWaitMs`** polls the probe for up to that many milliseconds. A state with
+credits is returned as soon as it stops changing. A state with no credit is
+only trusted after the whole delay, so a credit that lands late still fails the
+"0 credit" scenarios. The price is up to `probeWaitMs` per scenario that
+expects no credit, so keep it small (a few seconds).
+
+**`setup`** is a URL zatura calls with
+`POST { reference, amount, currency, settlement }` before each scenario, so your
+application can create the order and, in development, set its aggregator mock.
+`settlement` is `{ status: "paid" | "unpaid" | "declined", amount }`: what the
+aggregator should answer for this scenario. A forged webhook announces a payment
+that never happened (`unpaid`); `declined` announces a refusal; `amount-mismatch`
+announces a payment for the lower amount. If the call
+fails, the scenario is reported `unverified`, never `failed`: nothing was
+tested. Like the probe, it must be a development-only route.
+
+```json
+{
+  "target": "http://localhost:3000/webhooks/payments/fedapay",
+  "probe": "http://localhost:3000/dev/zatura/orders/{reference}",
+  "setup": "http://localhost:3000/dev/zatura/prepare",
+  "probeWaitMs": 3000
+}
+```
 
 ## Scenarios
 
@@ -149,7 +197,7 @@ zatura test --json                  # machine-readable report
 (default `order_zatura`), `--provider <name>`, `--config <path>`,
 `--target <url>`, `--timeout <ms>`, `--allow-remote`, `--json`.
 
-`test` options: the same, plus `--late-delay <ms>` and `--concurrency <n>`
+`test` options: the same, plus `--late-delay <ms>`, `--probe-wait <ms>` and `--concurrency <n>`
 (number of parallel deliveries, default 10).
 
 `late` really waits `lateDelayMs` (5 seconds by default): it is the only slow
@@ -171,6 +219,9 @@ Resolution order: **CLI option, then environment variable, then the file**.
 | `timeoutMs` | `ZATURA_TIMEOUT_MS` | `5000` |
 | `probe` | `ZATURA_PROBE` | none |
 | `lateDelayMs` | `ZATURA_LATE_DELAY_MS` | `5000` |
+| `probeWaitMs` | `ZATURA_PROBE_WAIT_MS` | `0` (read once) |
+| `probePollMs` | `ZATURA_PROBE_POLL_MS` | `100` |
+| `setup` | `ZATURA_SETUP` | none |
 
 `secretEnv` names the variable that holds the webhook secret. `allowRemote` can
 only come from the command line, so a committed config file cannot silently
