@@ -6,6 +6,8 @@ export const badContentType: Scenario = {
   id: 'bad-content-type',
   description: 'A JSON body sent as text/plain is either refused or processed once.',
 
+  settlement: (context) => ({ status: 'unpaid', amount: context.amount }),
+
   async run(context) {
     const request = build(context, makeEvent(context, 'approved'));
     // Same bytes and signature, wrong header: a parser that trusts Content-Type

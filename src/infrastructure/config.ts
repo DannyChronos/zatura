@@ -16,6 +16,9 @@ const fileSchema = z.object({
   timeoutMs: z.number().int().positive().max(60_000).default(5000),
   lateDelayMs: z.number().int().min(0).max(600_000).default(5000),
   probe: z.url().optional(),
+  probeWaitMs: z.number().int().min(0).max(60_000).default(0),
+  probePollMs: z.number().int().min(10).max(5000).default(100),
+  setup: z.url().optional(),
   concurrency: z.number().int().min(1).max(100).default(10),
 });
 
@@ -27,6 +30,9 @@ const resolvedSchema = z.object({
   timeoutMs: z.number().int().positive().max(60_000),
   lateDelayMs: z.number().int().min(0).max(600_000),
   probe: z.url().optional(),
+  probeWaitMs: z.number().int().min(0).max(60_000),
+  probePollMs: z.number().int().min(10).max(5000),
+  setup: z.url().optional(),
   concurrency: z.number().int().min(1).max(100),
 });
 
@@ -38,6 +44,9 @@ export interface Settings {
   readonly timeoutMs: number;
   readonly lateDelayMs: number;
   readonly probe: string | null;
+  readonly probeWaitMs: number;
+  readonly probePollMs: number;
+  readonly setup: string | null;
   readonly concurrency: number;
 }
 
@@ -49,6 +58,7 @@ export interface LoadOptions {
   readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
+  readonly probeWaitMs?: number;
   readonly allowRemote?: boolean;
   readonly env?: NodeJS.ProcessEnv;
   readonly concurrency?: number;
@@ -124,6 +134,9 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     timeoutMs: options.timeoutMs ?? envInt(env, 'ZATURA_TIMEOUT_MS') ?? file.timeoutMs,
     lateDelayMs: options.lateDelayMs ?? envInt(env, 'ZATURA_LATE_DELAY_MS', 0) ?? file.lateDelayMs,
     probe: env.ZATURA_PROBE ?? file.probe,
+    probeWaitMs: options.probeWaitMs ?? envInt(env, 'ZATURA_PROBE_WAIT_MS', 0) ?? file.probeWaitMs,
+    probePollMs: envInt(env, 'ZATURA_PROBE_POLL_MS', 10) ?? file.probePollMs,
+    setup: env.ZATURA_SETUP ?? file.setup,
     concurrency: options.concurrency ?? envInt(env, 'ZATURA_CONCURRENCY') ?? file.concurrency,
   };
 
@@ -147,6 +160,9 @@ export function loadSettings(options: LoadOptions = {}): Settings {
   if (settings.probe !== undefined) {
     assertAllowedTarget(settings.probe, allowRemote);
   }
+  if (settings.setup !== undefined) {
+    assertAllowedTarget(settings.setup, allowRemote);
+  }
 
   return {
     provider: settings.provider,
@@ -156,6 +172,9 @@ export function loadSettings(options: LoadOptions = {}): Settings {
     timeoutMs: settings.timeoutMs,
     lateDelayMs: settings.lateDelayMs,
     probe: settings.probe ?? null,
+    probeWaitMs: settings.probeWaitMs,
+    probePollMs: settings.probePollMs,
+    setup: settings.setup ?? null,
     concurrency: settings.concurrency,
   };
 }

@@ -6,6 +6,8 @@ export const declined: Scenario = {
   id: 'declined',
   description: 'A declined payment is acknowledged and credits nothing.',
 
+  settlement: (context) => ({ status: 'declined', amount: context.amount }),
+
   async run(context) {
     if (!context.adapter.statuses.includes('declined')) {
       return skipped(`${context.adapter.name} does not notify declined payments`);

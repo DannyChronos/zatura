@@ -6,6 +6,8 @@ export const badSignature: Scenario = {
   id: 'bad-signature',
   description: 'A well-formed body with a forged signature is rejected.',
 
+  settlement: (context) => ({ status: 'unpaid', amount: context.amount }),
+
   async run(context) {
     const request = build(context, makeEvent(context, 'approved'));
 

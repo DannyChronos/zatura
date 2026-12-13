@@ -4,6 +4,7 @@ import { runSuite } from '../application/run-suite.js';
 import type { ScenarioContext } from '../domain/scenario.js';
 import { ConfigError, loadSettings } from '../infrastructure/config.js';
 import { createHttpProbe } from '../infrastructure/http-probe.js';
+import { createHttpSetup } from '../infrastructure/http-setup.js';
 import { assertReachable } from '../infrastructure/reachability.js';
 import { formatConsole } from '../reporters/console.js';
 import { formatJson } from '../reporters/json.js';
@@ -20,6 +21,7 @@ export interface TestOptions {
   readonly currency?: string;
   readonly timeoutMs?: number;
   readonly lateDelayMs?: number;
+  readonly probeWaitMs?: number;
   readonly env?: NodeJS.ProcessEnv;
   readonly concurrency?: number;
 }
@@ -33,6 +35,7 @@ export async function runTest(options: TestOptions, deps: Deps = assemble()): Pr
       ...(options.currency === undefined ? {} : { currency: options.currency }),
       ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
       ...(options.lateDelayMs === undefined ? {} : { lateDelayMs: options.lateDelayMs }),
+      ...(options.probeWaitMs === undefined ? {} : { probeWaitMs: options.probeWaitMs }),
       ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
       ...(options.env === undefined ? {} : { env: options.env }),
       allowRemote: options.allowRemote,
@@ -48,6 +51,13 @@ export async function runTest(options: TestOptions, deps: Deps = assemble()): Pr
         settings.probe.replaceAll('{reference}', 'preflight'),
         settings.timeoutMs,
       );
+    }
+
+    const setup =
+      settings.setup === null ? null : createHttpSetup(settings.setup, settings.timeoutMs);
+
+    if (settings.setup !== null) {
+      await assertReachable(settings.setup, settings.timeoutMs);
     }
 
     const adapter = deps.registry.provider(settings.provider);
@@ -74,6 +84,9 @@ export async function runTest(options: TestOptions, deps: Deps = assemble()): Pr
       clock: deps.clock,
       ids: deps.ids,
       probe,
+      probeWaitMs: settings.probeWaitMs,
+      probePollMs: settings.probePollMs,
+      setup,
     }));
 
     const input = { provider: settings.provider, target: settings.target, report };
@@ -103,6 +116,7 @@ export function createTestCommand(deps: Deps): Command {
     .option('--currency <iso>', 'ISO 4217 currency code, overrides the config')
     .option('--timeout <ms>', 'per-request timeout in milliseconds', Number)
     .option('--late-delay <ms>', 'delay used by the late scenario', Number)
+    .option('--probe-wait <ms>', 'how long to poll the probe for a credit to land', Number)
     .option('--allow-remote', 'allow a non-localhost target', false)
     .option('--json', 'machine-readable report', false)
     .option('--concurrency <n>', 'parallel deliveries per concurrent scenario', Number)
@@ -118,6 +132,7 @@ export function createTestCommand(deps: Deps): Command {
           ...(flags.currency === undefined ? {} : { currency: flags.currency }),
           ...(flags.timeout === undefined ? {} : { timeoutMs: flags.timeout }),
           ...(flags.lateDelay === undefined ? {} : { lateDelayMs: flags.lateDelay }),
+          ...(flags.probeWait === undefined ? {} : { probeWaitMs: flags.probeWait }),
           ...(flags.concurrency === undefined ? {} : { concurrency: flags.concurrency }),
         },
         deps,
