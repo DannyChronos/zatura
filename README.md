@@ -34,13 +34,13 @@ PASS  amount-mismatch      3 ms  lower amount 4000 refused, 0 credit
 PASSED in 86 ms (15 scenarios)
 ```
 
-New to zatura? Start with [`docs/integrating.md`](docs/integrating.md): it goes
+New to zatura? Start with [`docs/integrating.md`](https://github.com/DannyChronos/zatura/blob/main/docs/integrating.md): it goes
 from a zero-change smoke test to a full report on your own project.
 
 > **Only run zatura against systems you own.** Its whole purpose is to send
 > adversarial traffic. Using it against someone else's server is abuse.
 > The target defaults to localhost; anything else requires `--allow-remote`.
-> How to report a vulnerability: [`SECURITY.md`](SECURITY.md).
+> How to report a vulnerability: [`SECURITY.md`](https://github.com/DannyChronos/zatura/blob/main/SECURITY.md).
 
 ## Install
 
@@ -99,10 +99,10 @@ status is accepted as "reachable", but the body must match that shape.
 Without a probe, state checks are reported as `unverified`, never as `passed`,
 and `zatura test` exits with `2`.
 
-See [`docs/integrating.md`](docs/integrating.md) for the full walkthrough.
+See [`docs/integrating.md`](https://github.com/DannyChronos/zatura/blob/main/docs/integrating.md) for the full walkthrough.
 
-Ready-to-copy probes: [`docs/probe-express.md`](docs/probe-express.md) and
-[`docs/probe-nestjs.md`](docs/probe-nestjs.md).
+Ready-to-copy probes: [`docs/probe-express.md`](https://github.com/DannyChronos/zatura/blob/main/docs/probe-express.md) and
+[`docs/probe-nestjs.md`](https://github.com/DannyChronos/zatura/blob/main/docs/probe-nestjs.md).
 
 ### Same code, same target, two verdicts
 
