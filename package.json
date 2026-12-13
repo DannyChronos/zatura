@@ -3,6 +3,14 @@
   "version": "0.1.0",
   "description": "Simulate signed payment webhooks and prove your server handles them safely.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DannyChronos/zatura.git"
+  },
+  "homepage": "https://github.com/DannyChronos/zatura#readme",
+  "bugs": {
+    "url": "https://github.com/DannyChronos/zatura/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=20"
