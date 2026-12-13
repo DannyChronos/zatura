@@ -87,6 +87,35 @@ and `zatura test` exits with `2`.
 Ready-to-copy probes: [`docs/probe-express.md`](docs/probe-express.md) and
 [`docs/probe-nestjs.md`](docs/probe-nestjs.md).
 
+### Same code, same target, two verdicts
+
+Both example servers answer `200 OK` on a normal payment. The difference only
+appears when the notification is duplicated, forged or under-priced.
+
+Against `examples/express-server/vulnerable.ts`:
+
+```
+FAIL  duplicate            expected exactly 1 credit after 3 deliveries, got 3
+FAIL  concurrent-duplicate expected exactly 1 credit after 10 parallel deliveries, got 10
+FAIL  bad-signature        expected a 4xx status for a forged signature, got 200
+FAIL  amount-mismatch      order was credited 1 time(s) for 4000 instead of 5000
+
+FAILED in 109 ms (15 scenarios)
+```
+
+Against `examples/express-server/fixed.ts`:
+
+```
+PASS  duplicate            3 deliveries, 1 credit
+PASS  concurrent-duplicate 10 parallel deliveries, 1 credit
+PASS  bad-signature        rejected with 401, 0 credit
+PASS  amount-mismatch      lower amount 4000 refused, 0 credit
+
+PASSED in 121 ms (15 scenarios)
+```
+
+`npm run demo` reproduces both reports, in that order, on your machine.
+
 ## Scenarios
 
 | id | What it sends | What a correct server does |
@@ -213,7 +242,7 @@ npm run demo      # vulnerable then fixed example, both reports
 
 See `CONTRIBUTING.md` for the architecture rules and `docs/adding-a-provider.md`
 to add a provider. `tests/contract/conformance.test.ts` checks every adapter
-against the same contract.
+against the same contract. Releasing is documented in `docs/releasing.md`.
 
 ## License
 
