@@ -12,7 +12,7 @@ credit the order once, reject forged and stale events, refuse a wrong amount,
 and never lose a late payment.
 
 ```console
-$ npx zatura test
+$ npx @dannychronos/zatura test
 zatura — fedapay -> http://localhost:3000/webhooks/fedapay
 
 PASS  success              3 ms  2xx in 2 ms, order paid, 1 credit
@@ -47,6 +47,17 @@ from a zero-change smoke test to a full report on your own project.
 ```bash
 npm install --save-dev @dannychronos/zatura
 ```
+
+The package is scoped, but the command it installs is simply `zatura`: once
+the package is in your project, `npx zatura test` runs the local copy. To try it
+without installing, use the full name:
+
+```bash
+npx @dannychronos/zatura test
+```
+
+Do not run `npx zatura` without installing first: npm would look for an
+unrelated, unscoped package of that name.
 
 Node.js 20 or 22, ESM only.
 
