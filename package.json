@@ -1,6 +1,6 @@
 {
   "name": "@dannychronos/zatura",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Simulate signed payment webhooks and prove your server handles them safely.",
   "license": "MIT",
   "repository": {
