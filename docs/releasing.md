@@ -34,7 +34,7 @@ whichever lands first.
 ```bash
 # 1. describe the change; changesets updates package.json and CHANGELOG.md
 npx changeset
-npx changeset version
+npm run release:version   # changeset version, then syncs src/version.ts
 
 # 2. verify, commit, tag
 npm run check
