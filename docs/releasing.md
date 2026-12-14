@@ -51,6 +51,11 @@ repository.
 
 ## If the workflow fails
 
+- **`404 Not Found` on `PUT` right after "Provenance statement published"** — npm
+  hides an authentication failure behind a 404. Either the npm in the runner is
+  older than 11.5.1 (the workflow upgrades it for that reason), or the trusted
+  publisher on npmjs.com does not match exactly: owner `DannyChronos`,
+  repository `zatura`, workflow `release.yml`, environment empty.
 - **`403 Forbidden`** — trusted publishing is not configured for this repository
   and workflow, or the package does not exist yet. Publish once manually, then
   configure it.
