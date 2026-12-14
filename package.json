@@ -1,5 +1,5 @@
 {
-  "name": "zatura",
+  "name": "@dannychronos/zatura",
   "version": "0.1.0",
   "description": "Simulate signed payment webhooks and prove your server handles them safely.",
   "license": "MIT",
@@ -26,7 +26,7 @@
     }
   },
   "bin": {
-    "zatura": "./dist/cli.js"
+    "zatura": "dist/cli.js"
   },
   "files": [
     "dist"

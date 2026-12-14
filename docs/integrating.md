@@ -36,7 +36,7 @@ You need three things:
 Install zatura in the project you want to test:
 
 ```bash
-npm install --save-dev zatura
+npm install --save-dev @dannychronos/zatura
 ```
 
 Node.js 20 or newer. zatura is a development tool: keep it in
