@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { formatConsole } from '../../../src/reporters/console.js';
 import { formatJson } from '../../../src/reporters/json.js';
+import { VERSION } from '../../../src/version.js';
 
 const input = {
   provider: 'fedapay',
@@ -37,7 +38,7 @@ describe('reporters', () => {
     const parsed = JSON.parse(formatJson(input)) as Record<string, unknown>;
 
     expect(parsed.verdict).toBe('failed');
-    expect(parsed.version).toBe('0.1.0');
+    expect(parsed.version).toBe(VERSION);
     expect(parsed.scenarios).toHaveLength(2);
   });
 

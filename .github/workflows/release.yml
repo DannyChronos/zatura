@@ -23,6 +23,12 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
 
+      # Trusted publishing (OIDC) needs npm 11.5.1 or newer. The npm bundled with
+      # Node 22 is older: it signs the provenance but publishes without
+      # credentials, and the registry answers a misleading 404.
+      - run: npm install -g npm@^11.5.1
+      - run: npm --version
+
       - run: npm ci
       - run: npm run check
 

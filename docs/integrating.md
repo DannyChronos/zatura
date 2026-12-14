@@ -19,7 +19,8 @@ work and a lot more certainty.
 You need three things:
 
 1. **A supported provider.** zatura simulates **FedaPay** and **Paystack**. Run
-   `npx zatura list` to see providers, events and scenarios.
+   `npx zatura list` (after installing, see below) to see providers, events and
+   scenarios.
 2. **Your server running locally**, with the webhook route reachable, for
    example `http://localhost:3000/webhooks/fedapay`.
 3. **The webhook secret your server uses to verify signatures.** Export it as
@@ -38,6 +39,11 @@ Install zatura in the project you want to test:
 ```bash
 npm install --save-dev @dannychronos/zatura
 ```
+
+The package is scoped (`@dannychronos/zatura`) but the command is `zatura`, so
+`npx zatura …` works once it is installed. To try it without installing, use
+`npx @dannychronos/zatura …`; never run a bare `npx zatura` without installing,
+because npm would look for an unrelated, unscoped package.
 
 Node.js 20 or newer. zatura is a development tool: keep it in
 `devDependencies`.
