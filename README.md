@@ -45,7 +45,7 @@ from a zero-change smoke test to a full report on your own project.
 ## Install
 
 ```bash
-npm install --save-dev zatura
+npm install --save-dev @dannychronos/zatura
 ```
 
 Node.js 20 or 22, ESM only.
