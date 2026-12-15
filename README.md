@@ -68,7 +68,8 @@ Node.js 20 or 22, ESM only.
 | **FedaPay** | `X-FEDAPAY-SIGNATURE` | `HMAC-SHA256("t.body")`, 300 s replay window | `transaction.approved`, `transaction.declined`, `transaction.canceled` | approved, declined, canceled | XOF |
 | **Paystack** | `X-Paystack-Signature` (legacy) | `HMAC-SHA512(body)`, no timestamp | `charge.success` | approved only | NGN, GHS, ZAR, KES, USD, XOF |
 
-What those columns mean in practice, measured against the real sandboxes:
+What those columns mean in practice. Payload shapes and signatures were captured
+from the real FedaPay and Paystack sandboxes:
 
 - **FedaPay runs all 15 scenarios.**
 - **Paystack runs 11 and reports 4 as `skipped`**: `declined`, `out-of-order`
