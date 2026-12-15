@@ -1,5 +1,11 @@
 # @dannychronos/zatura
 
+## 0.1.2
+
+### Patch Changes
+
+- A local mock that verifies another header makes every scenario fail with 401. The guide now explains the fix, which belongs in the application and in development only, with a safe default and a production guard.
+
 ## 0.1.1
 
 ### Patch Changes
