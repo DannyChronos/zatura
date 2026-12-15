@@ -214,7 +214,36 @@ Two practical rules:
   production) is cheap and removes any doubt.
 - **If your app verifies signatures against an aggregator mock**, make sure the
   mock accepts the real provider signature format. Otherwise zatura's requests
-  will all be rejected before reaching your logic.
+  will all be rejected before reaching your logic. See the next section.
+
+### When your local environment uses a mock aggregator
+
+Most servers verify the real provider signature with the webhook secret, and
+need nothing special: put that secret in `ZATURA_SECRET` and go.
+
+Some projects, however, replace the aggregator with a **local mock** that signs
+and verifies webhooks in its own format (a custom header, for example). zatura
+sends the real provider signature, so such a server answers `401` to every
+request and the whole report fails.
+
+The fix lives in **your** application, never in zatura: let the mock accept the
+real signature format, **in development only**.
+
+For example, the application used to validate zatura has a switch that selects
+the format the mock accepts:
+
+```
+MOCK_WEBHOOK_FORMAT=fedapay   # mock: its own header | fedapay: the real FedaPay signature
+```
+
+The name is only an example: choose your own. Two rules make it safe:
+
+- the switch must default to your normal mock behaviour, and be refused by your
+  configuration validation in production;
+- the secret is still the one your server uses to verify (for FedaPay, the
+  **webhook secret** `wh_…`, not the API key), exported as `ZATURA_SECRET`.
+
+If your server checks the real signature already, ignore this section.
 
 ### Putting it together
 
@@ -291,7 +320,7 @@ give the job the same webhook secret the server uses.
 | `server unreachable` | the server is not running, or the port or path is wrong |
 | `environment variable ZATURA_SECRET is not set` | export the secret in the same shell |
 | `refusing non-local target` | the URL is not localhost: use `--allow-remote` only on a server you own |
-| every scenario `FAIL` with 401 | zatura and your server use different secrets, or your server expects another signature header |
+| every scenario `FAIL` with 401 | zatura and your server use different secrets, or your server (or its local mock aggregator) expects another signature format: see [When your local environment uses a mock aggregator](#when-your-local-environment-uses-a-mock-aggregator) |
 | every positive scenario fails, `creditCount` stays 0 | the worker is not running, the order does not exist (level 3), or `probeWaitMs` is too short |
 | `UNVR … probe answered 404 for "…"` | the probe does not return pending orders, or the URL is wrong (check the global prefix) |
 | `UNVR … probe payload must be { status: string, creditCount: number }` | the probe returns another shape |
