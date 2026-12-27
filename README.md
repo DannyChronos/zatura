@@ -6,6 +6,8 @@ zatura sends your payment webhook signed notifications that are duplicated,
 forged, late, simultaneous or malformed, then reads your application's state to
 prove what happened. If your code gets fooled, you find out before production.
 
+![zatura run against a vulnerable server (8 of 15 scenarios fail), then against the fixed one (15 pass)](docs/demo.gif)
+
 It plays the payment provider (FedaPay and Paystack today) against a server
 **you own**, and checks what the server actually did: verify the signature,
 credit the order once, reject forged and stale events, refuse a wrong amount,
